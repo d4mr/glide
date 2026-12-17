@@ -129,6 +129,9 @@ final class EventInjector: @unchecked Sendable {
         let from = currentLocation()
         let target = clampToDisplays(CGPoint(x: from.x + dx, y: from.y + dy))
         cursor = target
+        // Include where this move started: the next packet can arrive
+        // before WindowServer has applied this one.
+        if recentTargets.isEmpty { recentTargets.append(from) }
         recentTargets.append(target)
         if recentTargets.count > 8 { recentTargets.removeFirst() }
         if pendingDown != nil, abs(target.x - pendingDown!.at.x) + abs(target.y - pendingDown!.at.y) > 3 {

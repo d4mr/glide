@@ -384,17 +384,14 @@ final class TouchpadClient: ObservableObject {
     /// out as one datagram, flushed right after the touch handler returns.
     private var pendingMotion = Data()
 
+    /// Queues motion; the touch surface sends each frame's worth with
+    /// `flushMotion()` when it has handled the frame.
     private func sendMotion(_ message: GlideMessage) {
-        let wasEmpty = pendingMotion.isEmpty
         message.encode(into: &pendingMotion)
-        if wasEmpty {
-            DispatchQueue.main.async { [weak self] in self?.flushMotion() }
-        }
     }
 
-    /// Sends the motion queued so far as one packet. The touch surface calls
-    /// it at the end of each touch frame; the deferred call in `sendMotion`
-    /// only catches senders that don't.
+    /// Sends the motion queued so far as one packet, at the end of each
+    /// touch frame.
     func flushMotion() {
         guard !pendingMotion.isEmpty else { return }
         let connection = motionReady ? motion : control

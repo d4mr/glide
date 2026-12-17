@@ -131,12 +131,36 @@ final class PointerAcceleration {
 
     init(curve: ParametricCurve) { self.curve = curve }
 
+    // Velocity smoothing. The trackpad reports at 120 Hz from already
+    // filtered hardware; the phone's samples come twice as often with
+    // coarser timing, and the curve's cubic terms turn that noise into gain
+    // spikes. Averaging the last couple of samples' speed calms it without
+    // smoothing position. Reset at a pause or a reversal, so a new stroke
+    // starts from its own speed.
+    private var smoothedVelocity = 0.0
+    private var lastDirection = (x: 0.0, y: 0.0)
+    private var lastCall = -Double.infinity
+
     /// Gain for a phone-point delta made over `span` seconds of finger time.
     func gain(dx: Double, dy: Double, span: Double) -> Double {
         let countsPerPoint = ParametricCurve.resolution / Self.phonePointsPerInch
-        let counts = (dx * dx + dy * dy).squareRoot() * countsPerPoint
+        let length = (dx * dx + dy * dy).squareRoot()
+        let counts = length * countsPerPoint
         // Counts per 120 Hz report, whatever rate the phone sampled at.
-        let velocity = max(counts * (1 / Self.reportRate) / max(span, 0.002), 1.0 / 65536)
+        let raw = max(counts * (1 / Self.reportRate) / max(span, 0.002), 1.0 / 65536)
+
+        let now = ProcessInfo.processInfo.systemUptime
+        let direction = length > 0 ? (dx / length, dy / length) : lastDirection
+        let reversed = direction.0 * lastDirection.x + direction.1 * lastDirection.y < 0
+        if now - lastCall > 0.05 || reversed {
+            smoothedVelocity = raw
+        } else {
+            smoothedVelocity += (raw - smoothedVelocity) * 0.5
+        }
+        lastCall = now
+        lastDirection = (direction.0, direction.1)
+
+        let velocity = max(smoothedVelocity, 1.0 / 65536)
         let seen = velocity * sensitivity
         return curve.multiplier(seen) / seen * countsPerPoint
     }

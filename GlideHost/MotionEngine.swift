@@ -44,7 +44,7 @@ final class MotionEngine: @unchecked Sendable {
     func configure(sensitivity: Double, scrollSpeed: Double, naturalScrolling: Bool, smoothing: Bool) {
         queue.async {
             if self.smoothing && !smoothing {
-                for id in self.greeted { self.emit(self.playout.flush(source: id)) }
+                for id in self.greeted { self.emit(self.playout.flush(source: id), flushed: true) }
             }
             self.smoothing = smoothing
             self.sensitivity = sensitivity
@@ -98,7 +98,7 @@ final class MotionEngine: @unchecked Sendable {
 
     func endSession(_ session: UInt8) {
         queue.async {
-            self.emit(self.playout.flush(source: session))
+            self.emit(self.playout.flush(source: session), flushed: true)
             self.playout.remove(source: session)
             self.acceleration[session] = nil
             self.scrollAcceleration[session] = nil
@@ -138,13 +138,17 @@ final class MotionEngine: @unchecked Sendable {
             // An empty scroll marks fingers landing on or leaving the glass.
             // It comes on both channels; the second copy is ignored.
             flushMove()
-            emit(playout.flush(source: session))
-            guard lastBoundary[session] != t else { return }
-            lastBoundary[session] = t
+            emit(playout.flush(source: session), flushed: true)
+            if let last = lastBoundary[session], last.stamp == t, arrival - last.arrival < 1 { return }
+            lastBoundary[session] = (t, arrival)
             scrollBoundary(session, t)
         case let .scroll(dx, dy, t):
-            if let boundary = lastBoundary[session], GlideClock.delta(from: boundary, to: t) < 0 {
-                return   // a straggler from before the fingers lifted
+            // A straggler from before the fingers lifted: sampled earlier than
+            // the marker and arriving just after it. (Judged by arrival too:
+            // the 16-bit finger clock wraps every 16 s.)
+            if let b = lastBoundary[session], arrival - b.arrival < 0.25,
+               GlideClock.delta(from: b.stamp, to: t) < 0 {
+                return
             }
             flushMove()
             let accel = scrollAcceleration[session] ?? {
@@ -170,7 +174,7 @@ final class MotionEngine: @unchecked Sendable {
             // click lands exactly where the finger stopped.
             flushMove()
             stopCoasting()
-            emit(playout.flush(source: session))
+            emit(playout.flush(source: session), flushed: true)
             injector.apply(message)
         }
     }
@@ -193,7 +197,7 @@ final class MotionEngine: @unchecked Sendable {
     private var scrollVelocity = (x: 0.0, y: 0.0)       // accelerated px/s
     private var scrollStamp: [UInt8: UInt16] = [:]       // last sample's finger time
     private var lastScrollArrival = 0.0
-    private var lastBoundary: [UInt8: UInt16] = [:]
+    private var lastBoundary: [UInt8: (stamp: UInt16, arrival: Double)] = [:]
     private var momentumStarted = false
     private var lastMomentumTick = 0.0
     private var scrollTimer: DispatchSourceTimer?
@@ -206,7 +210,10 @@ final class MotionEngine: @unchecked Sendable {
     /// Without a lift marker (phones before 1.2), a pause this long ends it.
     private static let scrollTimeout = 0.15
 
-    private func scrollSample(_ session: UInt8, dx: Double, dy: Double, span: Double, stamp: UInt16?) {
+    /// `measured` is false for motion released in a lump by a flush, whose
+    /// true span is unknown: it moves the page but doesn't set the fling.
+    private func scrollSample(_ session: UInt8, dx: Double, dy: Double, span: Double, stamp: UInt16?,
+                              measured: Bool = true) {
         if let stamp { scrollStamp[session] = stamp }
         lastScrollArrival = Self.now()
         let stage: EventInjector.ScrollStage
@@ -217,12 +224,14 @@ final class MotionEngine: @unchecked Sendable {
         case .idle:
             scrollMode = .fingers
             scrollOwner = session
-            scrollVelocity = (dx / span, dy / span)
+            scrollVelocity = measured ? (dx / span, dy / span) : (0, 0)
             stage = .began
             startScrollTimer()
         case .fingers:
-            let ix = dx / span, iy = dy / span
-            scrollVelocity = (scrollVelocity.x * 0.35 + ix * 0.65, scrollVelocity.y * 0.35 + iy * 0.65)
+            if measured {
+                let ix = dx / span, iy = dy / span
+                scrollVelocity = (scrollVelocity.x * 0.35 + ix * 0.65, scrollVelocity.y * 0.35 + iy * 0.65)
+            }
             stage = .changed
         }
         injector.scroll(dx: dx, dy: dy, stage: stage)
@@ -303,11 +312,16 @@ final class MotionEngine: @unchecked Sendable {
 
     /// Finger time since this phone's previous sample of the same kind.
     private func immediateSpan(_ session: UInt8, _ kind: MotionKind, _ t: UInt16) -> Double {
-        defer { lastStamp[session, default: [:]][kind] = t }
-        guard let last = lastStamp[session]?[kind] else { return MotionPlayout.defaultSpan }
+        guard let last = lastStamp[session]?[kind] else {
+            lastStamp[session, default: [:]][kind] = t
+            return MotionPlayout.defaultSpan
+        }
         let gap = GlideClock.delta(from: last, to: t)
+        // An out-of-order datagram mustn't move the clock backwards.
+        if gap > 0 { lastStamp[session, default: [:]][kind] = t }
         return gap > 0 && gap <= MotionPlayout.maxSpan ? gap : MotionPlayout.defaultSpan
     }
+
 
     /// Current smoothing delay per phone, in milliseconds.
     func smoothing(_ done: @escaping ([UInt8: Int]) -> Void) {
@@ -370,12 +384,14 @@ final class MotionEngine: @unchecked Sendable {
         }
     }
 
-    private func emit(_ out: MotionOutput) {
+    /// `flushed`: released early by a flush rather than played at the tick.
+    private func emit(_ out: MotionOutput, flushed: Bool = false) {
         if out.moveX != 0 || out.moveY != 0 { injector.moveCursor(dx: out.moveX, dy: out.moveY) }
         if out.scrollX != 0 || out.scrollY != 0 {
             // Played out at the 4 ms tick; the owner is whichever phone is
             // scrolling (two at once is not a real use).
-            scrollSample(playoutScrollSession, dx: out.scrollX, dy: out.scrollY, span: 0.004, stamp: nil)
+            scrollSample(playoutScrollSession, dx: out.scrollX, dy: out.scrollY, span: 0.004, stamp: nil,
+                         measured: !flushed)
         }
     }
 }
