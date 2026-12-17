@@ -21,6 +21,7 @@ REPO=d4mr/glide
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 WORK=${GLIDE_RELEASE_DIR:-$(mktemp -d -t glide-release)}
+mkdir -p "$WORK"
 SPM="$WORK/spm"
 cd "$ROOT"
 
