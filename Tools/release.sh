@@ -66,6 +66,20 @@ DIST="$WORK/dist"; mkdir -p "$DIST"
 ZIP="Glide-$VERSION-mac.zip"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$DIST/$ZIP"
 
+# A disk image for people: Glide next to an Applications shortcut, so
+# installing is a drag. Signed and notarized on its own. The zip above stays
+# for Sparkle.
+DMG="Glide-$VERSION.dmg"
+STAGE="$WORK/dmg"; rm -rf "$STAGE"; mkdir -p "$STAGE"
+ditto "$APP" "$STAGE/Glide.app"
+ln -s /Applications "$STAGE/Applications"
+hdiutil create -volname "Glide $VERSION" -srcfolder "$STAGE" -fs APFS \
+  -format ULMO -ov "$WORK/$DMG" -quiet
+codesign --sign "Developer ID Application: Veloccy Private Limited ($TEAM)" --timestamp "$WORK/$DMG"
+xcrun notarytool submit "$WORK/$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
+xcrun stapler staple "$WORK/$DMG"
+spctl -a -t open --context context:primary-signature -vv "$WORK/$DMG"
+
 # The appcast points at this release's zip; the app reads it from
 # releases/latest/download/appcast.xml.
 "$SPM/artifacts/sparkle/Sparkle/bin/generate_appcast" --account "$SPARKLE_ACCOUNT" \
@@ -73,11 +87,11 @@ ditto -c -k --sequesterRsrc --keepParent "$APP" "$DIST/$ZIP"
   --link "https://github.com/$REPO" "$DIST"
 
 git tag -f "$TAG" && git push -f origin "$TAG"
-NOTES=${GLIDE_RELEASE_NOTES:-"Glide $VERSION for Mac. Download $ZIP, unzip, move Glide to Applications."}
+NOTES=${GLIDE_RELEASE_NOTES:-"Glide $VERSION for Mac. Download $DMG, open it and drag Glide to Applications."}
 if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-  gh release upload "$TAG" "$DIST/$ZIP" "$DIST/appcast.xml" --repo "$REPO" --clobber
+  gh release upload "$TAG" "$WORK/$DMG" "$DIST/$ZIP" "$DIST/appcast.xml" --repo "$REPO" --clobber
 else
-  gh release create "$TAG" "$DIST/$ZIP" "$DIST/appcast.xml" --repo "$REPO" \
+  gh release create "$TAG" "$WORK/$DMG" "$DIST/$ZIP" "$DIST/appcast.xml" --repo "$REPO" \
     --title "Glide $VERSION" --notes "$NOTES" --latest
 fi
 echo "Released $TAG: https://github.com/$REPO/releases/tag/$TAG"

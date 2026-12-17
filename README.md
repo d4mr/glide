@@ -27,8 +27,8 @@ the phone reconnects by itself.
 
 ## Install
 
-- **Mac**: download `Glide-<version>-mac.zip` from
-  [Releases](../../releases), unzip, and move Glide to Applications. It is
+- **Mac**: download `Glide-<version>.dmg` from [Releases](../../releases),
+  open it and drag Glide to Applications. It is
   signed with a Developer ID and notarized by Apple, and updates itself
   (Sparkle) from this repo's releases.
 - **iPhone**: TestFlight for now, App Store soon. Or build it yourself (below).
