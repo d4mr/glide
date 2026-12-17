@@ -25,31 +25,38 @@ import UIKit
 struct TrackpadSurface: UIViewRepresentable {
     /// Every event the surface produces is pushed out through this closure.
     let send: (GlideMessage) -> Void
+    /// Sends what one touch frame queued, as a single packet.
+    let flush: () -> Void
+    @Binding var touching: Bool
 
     func makeUIView(context: Context) -> TouchpadUIView {
         let view = TouchpadUIView()
         view.send = send
+        view.flush = flush
+        view.onContact = { touching = $0 }
         return view
     }
 
     func updateUIView(_ uiView: TouchpadUIView, context: Context) {
         uiView.send = send
+        uiView.flush = flush
     }
 }
 
 final class TouchpadUIView: UIView {
     var send: ((GlideMessage) -> Void)?
+    var flush: (() -> Void)?
+    var onContact: ((Bool) -> Void)?
 
     // Thresholds tuned to feel like a real trackpad.
     private let tapMaxDuration: TimeInterval = 0.25
     private let tapMaxMovement: CGFloat = 12
     private let tapDragWindow: TimeInterval = 0.3
 
-    // Momentum (inertial) scrolling tuning.
-    private let minFlingSpeed: CGFloat = 130      // pts/s needed to fling
-    private let momentumStopSpeed: CGFloat = 8    // pts/s at which inertia ends
-    private let momentumDecayPerSecond: CGFloat = 4.6 // higher = shorter glide
-    private let maxFlingGap: TimeInterval = 0.07  // lift must follow motion quickly
+    /// A finger moves this far before the cursor follows, so the squish of
+    /// a tap doesn't nudge it off a small target. Kept tiny so aiming never
+    /// feels sticky; the motion isn't lost, it's sent once past it.
+    private let breakaway: CGFloat = 1.5
 
     // Per-gesture state.
     private var gestureActive = false
@@ -59,7 +66,13 @@ final class TouchpadUIView: UIView {
     private var lastSingle: CGPoint = .zero
     private var lastCentroid: CGPoint = .zero
     private var isDragging = false
+    /// Tap-and-a-half: the touch after a tap is a drag if it moves, or the
+    /// next click of a double tap if it lifts. Nothing is sent until then.
+    private var dragArmed = false
     private var lastTapEndTime: TimeInterval = -1
+    /// Single-finger motion held back until it passes `breakaway`.
+    private var slop = CGVector.zero
+    private var brokeAway = false
 
     /// Once two fingers touch, the gesture is "scroll": we ignore any
     /// single-finger movement for the rest of it so that lifting one finger
@@ -73,10 +86,10 @@ final class TouchpadUIView: UIView {
     private var swipeFired = false
     private var swipeTravel = CGVector.zero
 
-    // Inertial-scroll bookkeeping.
-    private var scrollVelocity = CGVector.zero
-    private var lastScrollTime: TimeInterval = 0
-    private var momentumLink: CADisplayLink?
+    /// Runs only while a finger is down, asking for 120 Hz: on ProMotion
+    /// phones touches are delivered at the display's rate, which otherwise
+    /// idles at 60 Hz on a screen where nothing animates.
+    private var frameLink: CADisplayLink?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -109,30 +122,32 @@ final class TouchpadUIView: UIView {
     // MARK: - Touch lifecycle
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        // Any new touch cancels an in-flight inertial scroll.
-        stopMomentum()
-
         let active = activeTouches(event)
 
         if !gestureActive {
             // Brand-new gesture: reset accumulators.
             gestureActive = true
+            onContact?(true)
+            startFrameLink()
             startTime = now()
             maxTouchCount = 0
             totalMovement = 0
             engagedMultiFinger = false
             engagedThreeFinger = false
             swipeFired = false
+            slop = .zero
+            brokeAway = false
+            // Fingers on the glass: the Mac stops any coasting scroll.
+            send?(.scroll(dx: 0, dy: 0, t: stamp(event)))
 
-            // Tap-and-a-half: a fresh single touch right after a tap starts a drag.
-            if active.count == 1, now() - lastTapEndTime < tapDragWindow {
-                isDragging = true
-                send?(.mouseDown(.left))
-                Haptics.click()
-            }
+            // Tap-and-a-half: a fresh single touch right after a tap.
+            dragArmed = active.count == 1 && now() - lastTapEndTime < tapDragWindow
         }
 
-        if active.count >= 2 { engagedMultiFinger = true }
+        if active.count >= 2 {
+            engagedMultiFinger = true
+            dragArmed = false   // a second finger: this is a scroll, not a drag
+        }
         if active.count >= 3 && !engagedThreeFinger {
             engagedThreeFinger = true
             swipeTravel = .zero
@@ -178,7 +193,6 @@ final class TouchpadUIView: UIView {
             totalMovement += abs(dx) + abs(dy)
             if dx != 0 || dy != 0 {
                 send?(.scroll(dx: Float(dx), dy: Float(dy), t: stamp(event)))
-                trackScrollVelocity(dx: dx, dy: dy)
             }
         } else if !engagedMultiFinger {
             // One finger → relative pointer movement (or drag if armed). Skipped
@@ -192,27 +206,28 @@ final class TouchpadUIView: UIView {
             let samples = event?.coalescedTouches(for: touch) ?? [touch]
             for sample in samples {
                 let p = sample.location(in: self)
-                let dx = p.x - lastSingle.x
-                let dy = p.y - lastSingle.y
+                var dx = p.x - lastSingle.x
+                var dy = p.y - lastSingle.y
                 lastSingle = p
                 totalMovement += abs(dx) + abs(dy)
+                if !brokeAway {
+                    slop.dx += dx; slop.dy += dy
+                    guard (slop.dx * slop.dx + slop.dy * slop.dy).squareRoot() > breakaway else { continue }
+                    brokeAway = true
+                    dx = slop.dx; dy = slop.dy
+                    if dragArmed {
+                        dragArmed = false
+                        isDragging = true
+                        send?(.mouseDown(.left))
+                        Haptics.click()
+                    }
+                }
                 if dx != 0 || dy != 0 {
                     send?(.move(dx: Float(dx), dy: Float(dy), t: GlideClock.stamp(sample.timestamp)))
                 }
             }
         }
-    }
-
-    /// Blends instantaneous scroll speed into a smoothed velocity used for
-    /// inertial scrolling after lift-off.
-    private func trackScrollVelocity(dx: CGFloat, dy: CGFloat) {
-        let t = now()
-        let dt = t - lastScrollTime
-        lastScrollTime = t
-        guard dt > 0, dt < 0.1 else { scrollVelocity = .zero; return }
-        let instantaneous = CGVector(dx: dx / CGFloat(dt), dy: dy / CGFloat(dt))
-        scrollVelocity = CGVector(dx: scrollVelocity.dx * 0.35 + instantaneous.dx * 0.65,
-                                  dy: scrollVelocity.dy * 0.35 + instantaneous.dy * 0.65)
+        flush?()
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -238,15 +253,24 @@ final class TouchpadUIView: UIView {
                 send?(.click(.right))
                 Haptics.click()
             } else {
+                // Also the second (or third) tap of a double tap: the Mac
+                // counts clicks, so it arrives as a double-click.
                 send?(.click(.left))
                 Haptics.tap()
                 lastTapEndTime = now()   // arm the tap-and-a-half window
             }
-        } else if engagedMultiFinger {
-            startMomentumIfNeeded()
         }
+        // Fingers off the glass: the Mac ends the scroll and coasts if it
+        // was a fling.
+        send?(.scroll(dx: 0, dy: 0, t: stamp(event)))
+        endGesture()
+    }
 
+    private func endGesture() {
+        onContact?(false)
+        stopFrameLink()
         gestureActive = false
+        dragArmed = false
         maxTouchCount = 0
         engagedMultiFinger = false
         engagedThreeFinger = false
@@ -257,47 +281,26 @@ final class TouchpadUIView: UIView {
             send?(.mouseUp(.left))
             isDragging = false
         }
-        gestureActive = false
-        maxTouchCount = 0
-        engagedMultiFinger = false
-        engagedThreeFinger = false
+        send?(.scroll(dx: 0, dy: 0, t: stamp(event)))
+        endGesture()
     }
 
-    // MARK: - Inertial scrolling
+    // MARK: - Frame rate
 
-    private func startMomentumIfNeeded() {
-        let speed = (scrollVelocity.dx * scrollVelocity.dx + scrollVelocity.dy * scrollVelocity.dy).squareRoot()
-        // Only fling if the fingers were still moving fast at the moment of lift.
-        guard speed >= minFlingSpeed, now() - lastScrollTime < maxFlingGap else {
-            scrollVelocity = .zero
-            return
-        }
-        let link = CADisplayLink(target: self, selector: #selector(momentumTick(_:)))
+    private func startFrameLink() {
+        guard frameLink == nil else { return }
+        let link = CADisplayLink(target: self, selector: #selector(frame(_:)))
+        link.preferredFrameRateRange = CAFrameRateRange(minimum: 80, maximum: 120, preferred: 120)
         link.add(to: .main, forMode: .common)
-        momentumLink = link
+        frameLink = link
     }
 
-    @objc private func momentumTick(_ link: CADisplayLink) {
-        let dt = CGFloat(link.targetTimestamp - link.timestamp)
-        // Exponential decay, frame-rate independent.
-        let decay = exp(-momentumDecayPerSecond * dt)
-        scrollVelocity.dx *= decay
-        scrollVelocity.dy *= decay
+    @objc private func frame(_ link: CADisplayLink) {}
 
-        let speed = (scrollVelocity.dx * scrollVelocity.dx + scrollVelocity.dy * scrollVelocity.dy).squareRoot()
-        if speed < momentumStopSpeed {
-            stopMomentum()
-            return
-        }
-        send?(.scroll(dx: Float(scrollVelocity.dx * dt), dy: Float(scrollVelocity.dy * dt),
-                      t: GlideClock.stamp(link.targetTimestamp)))
+    private func stopFrameLink() {
+        frameLink?.invalidate()
+        frameLink = nil
     }
 
-    private func stopMomentum() {
-        momentumLink?.invalidate()
-        momentumLink = nil
-        scrollVelocity = .zero
-    }
-
-    deinit { momentumLink?.invalidate() }
+    deinit { frameLink?.invalidate() }
 }

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1254 1254">
+  <g transform="translate(36 53)">
+    <defs>
+      <radialGradient id="azure" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1">
+        <stop stop-color="#32daff"/>
+        <stop offset=".28" stop-color="#148aff" stop-opacity=".88"/>
+        <stop offset=".46" stop-color="#0055ff" stop-opacity=".3"/>
+        <stop offset="1" stop-color="#004fff" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="foam">
+        <stop stop-color="#20a5ff" stop-opacity="0"/>
+        <stop offset=".41" stop-color="#4fc5ff"/>
+        <stop offset=".55" stop-color="#ffffff"/>
+        <stop offset=".7" stop-color="#9bfcff"/>
+        <stop offset="1" stop-color="#228aff" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g fill="url(#azure)">
+      <circle r="1" transform="translate(440 851) rotate(38) scale(111 47)"/>
+      <circle r="1" transform="translate(964 600) rotate(35) scale(70 53)"/>
+      <circle r="1" transform="translate(762 820) rotate(37) scale(219 105)"/>
+      <circle r="1" transform="translate(257 259) rotate(99) scale(62 19)"/>
+    </g>
+    <g fill="url(#foam)">
+      <path d="M360 720 Q423 903 557 898 Q410 906 360 720Z"/>
+      <path d="M380 731 Q427 920 526 836 Q417 931 380 731Z"/>
+      <path d="M889 512 C1003 574 991 630 889 638 C979 625 997 582 889 512Z"/>
+      <path d="M936 537 Q1066 633 893 657 Q1044 630 936 537Z"/>
+      <path d="M282 203 Q225 224 270 354 Q232 229 282 203Z"/>
+    </g>
+  </g>
+</svg>

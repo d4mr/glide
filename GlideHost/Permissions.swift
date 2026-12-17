@@ -32,14 +32,55 @@ final class PermissionsManager: ObservableObject {
 
     deinit { timer?.invalidate() }
 
+    /// Argument that makes a launch of Glide's own executable answer the
+    /// permission question and exit (see `GlideHostApp.init`).
+    static let checkFlag = "--glide-check-input-access"
+
+    /// What this process can do right now. Only the right to post input
+    /// events is needed; an Accessibility grant also covers it.
+    static func inProcessAccess() -> Bool {
+        CGPreflightPostEventAccess() || AXIsProcessTrusted()
+    }
+
+    private var lastProbe = Date.distantPast
+    private var relaunching = false
+
     func refresh() {
-        // Only the right to post input events, not full Accessibility (which
-        // would also let Glide read other apps' windows). Glide never reads.
-        // CGPreflightPostEventAccess can stay false for the life of the
-        // process after a grant made in System Settings' Accessibility list
-        // (seen on macOS 27); AXIsProcessTrusted follows that switch live,
-        // and Accessibility covers posting events.
-        accessibilityTrusted = CGPreflightPostEventAccess() || AXIsProcessTrusted()
+        if Self.inProcessAccess() { accessibilityTrusted = true; return }
+        accessibilityTrusted = false
+        // macOS answers this once per process (seen on macOS 27): after the
+        // user grants access in System Settings, this process keeps getting
+        // "no". A fresh child of Glide gets a fresh answer, attributed to
+        // Glide; when it says yes, relaunch to pick the grant up.
+        guard !relaunching, Date().timeIntervalSince(lastProbe) >= 2 else { return }
+        lastProbe = Date()
+        Task.detached(priority: .utility) {
+            let granted = Self.probeFreshProcess()
+            if granted { await self.relaunch() }
+        }
+    }
+
+    nonisolated private static func probeFreshProcess() -> Bool {
+        guard let exe = Bundle.main.executableURL else { return false }
+        let p = Process()
+        p.executableURL = exe
+        p.arguments = [checkFlag]
+        p.standardOutput = FileHandle.nullDevice
+        p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return false }
+        p.waitUntilExit()
+        return p.terminationStatus == 0
+    }
+
+    private func relaunch() {
+        guard !relaunching else { return }
+        relaunching = true
+        let p = Process()
+        p.executableURL = URL(fileURLWithPath: "/bin/sh")
+        // The path goes in as $0, not spliced into the script.
+        p.arguments = ["-c", "sleep 0.7; /usr/bin/open \"$0\"", Bundle.main.bundlePath]
+        try? p.run()
+        NSApplication.shared.terminate(nil)
     }
 
     /// Shows the system prompt (only appears the first time) and refreshes.

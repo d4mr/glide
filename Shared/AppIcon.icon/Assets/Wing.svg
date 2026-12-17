@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1254 1254">
+  <g transform="translate(36 53)">
+    <defs>
+      <path id="foil" d="M259 267 C246 214 271 196 322 222 L916 538
+        C974 569 992 607 930 605 C762 599 622 691 491 832
+        C461 866 428 855 414 809 Z"/>
+      <linearGradient id="porcelain" gradientUnits="userSpaceOnUse" x1="370" y1="700" x2="700" y2="385">
+        <stop stop-color="#9fc4fb"/>
+        <stop offset=".12" stop-color="#c2d4f9"/>
+        <stop offset=".39" stop-color="#edf2ff"/>
+        <stop offset=".62" stop-color="#ffffff"/>
+        <stop offset=".83" stop-color="#e3eaff"/>
+        <stop offset="1" stop-color="#b9c9f9"/>
+      </linearGradient>
+      <radialGradient id="lip" gradientUnits="userSpaceOnUse" cx="923" cy="1126" r="660">
+        <stop offset=".79" stop-color="#ffffff"/>
+        <stop offset=".83" stop-color="#e7f7ff" stop-opacity=".70"/>
+        <stop offset=".90" stop-color="#b3edff" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#b3edff" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="nose" gradientUnits="userSpaceOnUse" cx="275" cy="227" r="297">
+        <stop stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#ffffff"/>
+        <stop offset=".6" stop-color="#fbffff"/>
+        <stop offset="1" stop-color="#c6efff"/>
+      </linearGradient>
+    </defs>
+    <use href="#foil" fill="url(#porcelain)"/>
+    <use href="#foil" fill="url(#nose)"/>
+    <use href="#foil" fill="url(#lip)" stroke="url(#edge)" stroke-width="5"/>
+  </g>
+</svg>

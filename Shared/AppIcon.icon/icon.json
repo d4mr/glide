@@ -1,0 +1,50 @@
+{
+  "fill": {
+    "linear-gradient": [
+      "extended-srgb:0.03500,0.03500,0.99000,1.00000",
+      "extended-srgb:0.00600,0.00500,0.36000,1.00000"
+    ]
+  },
+  "groups": [
+    {
+      "layers": [
+        {
+          "image-name": "Wing.svg",
+          "name": "Wing",
+          "fill-specializations": [
+            {
+              "appearance": "dark",
+              "value": {
+                "linear-gradient": [
+                  "extended-srgb:0.51000,0.85000,1.00000,1.00000",
+                  "extended-srgb:0.09000,0.27000,1.00000,1.00000"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "image-name": "Wake.svg",
+          "name": "Wake"
+        },
+        {
+          "image-name": "Ripples.svg",
+          "name": "Ripples"
+        }
+      ],
+      "name": "Glider",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.25
+      },
+      "translucency": {
+        "enabled": false,
+        "value": 0.5
+      },
+      "specular": false
+    }
+  ],
+  "supported-platforms": {
+    "squares": "shared"
+  }
+}

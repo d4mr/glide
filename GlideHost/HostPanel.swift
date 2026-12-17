@@ -37,15 +37,10 @@ struct HostPanel: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .fill(LinearGradient(colors: [.accentColor, .accentColor.opacity(0.6)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .frame(width: 30, height: 30)
-                Image(systemName: "rectangle.and.hand.point.up.left.fill")
-                    .font(.system(size: 14, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
+            Image("Glider")
+                .resizable()
+                .frame(width: 34, height: 34)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text("Glide").font(.headline)
                 Text(statusLine).font(.caption).foregroundStyle(.secondary)
@@ -59,7 +54,7 @@ struct HostPanel: View {
         Circle()
             .fill(statusColor)
             .frame(width: 9, height: 9)
-            .overlay(Circle().stroke(statusColor.opacity(0.3), lineWidth: 4))
+            .shadow(color: statusColor.opacity(0.7), radius: 4)
     }
 
     private var statusColor: Color {

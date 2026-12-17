@@ -58,6 +58,9 @@ final class MotionPlayout {
         var senderTime = 0.0              // unwrapped sample clock, seconds
         var lastSampleTime: [MotionKind: Double] = [:]
         var samples: [(arrival: Double, offset: Double)] = []
+        /// Fastest offset in the window, refreshed with the jitter estimate.
+        var minOffset = Double.infinity
+        var lastEstimate = -Double.infinity
         var margin = MotionPlayout.minMargin * 2
         /// Typical time between samples. A sample's motion can only be
         /// spread over its span once it has arrived, so the margin has to
@@ -105,7 +108,7 @@ final class MotionPlayout {
     /// velocity-based pointer acceleration).
     @discardableResult
     func push(source id: UInt8, kind: MotionKind, dx rawDX: Double, dy rawDY: Double,
-              stamp: UInt16, arrival: Double,
+              stamp: UInt16, arrival: Double, recordClock: Bool = true,
               gain: (_ dx: Double, _ dy: Double, _ span: Double) -> Double = { _, _, _ in 1 }) -> Double {
         let source = sources[id] ?? { let s = Source(); sources[id] = s; return s }()
 
@@ -129,11 +132,11 @@ final class MotionPlayout {
         // stroke's clock backwards.
         source.lastSampleTime[kind] = max(sampleTime, source.lastSampleTime[kind] ?? sampleTime)
 
-        updateClock(source, sampleTime: sampleTime, arrival: arrival)
+        if recordClock { updateClock(source, sampleTime: sampleTime, arrival: arrival) }
         let g = gain(rawDX, rawDY, span)
         let dx = rawDX * g, dy = rawDY * g
 
-        let offset = source.samples.map(\.offset).min() ?? (arrival - sampleTime)
+        let offset = source.minOffset.isFinite ? source.minOffset : arrival - sampleTime
         var end = sampleTime + offset + source.margin
         var start = end - span
         // Never play back in time, and never overlap the previous segment:
@@ -154,32 +157,42 @@ final class MotionPlayout {
 
     /// Records a sample's timing without scheduling it (smoothing off), so
     /// the network stats stay available.
-    func observe(source id: UInt8, stamp: UInt16, arrival: Double) {
+    /// Only the newest sample of a datagram feeds the clock (`recordClock`):
+    /// the older ones in it were held back on the phone to share the packet,
+    /// not delayed by the network, and would read as jitter.
+    func observe(source id: UInt8, stamp: UInt16, arrival: Double, recordClock: Bool = true) {
         let source = sources[id] ?? { let s = Source(); sources[id] = s; return s }()
         if let last = source.lastStamp {
             source.senderTime += GlideClock.delta(from: last, to: stamp)
         }
         source.lastStamp = stamp
         source.packets += 1
-        updateClock(source, sampleTime: source.senderTime, arrival: arrival)
+        if recordClock { updateClock(source, sampleTime: source.senderTime, arrival: arrival) }
     }
 
     private func updateClock(_ source: Source, sampleTime: Double, arrival: Double) {
-        source.samples.append((arrival, arrival - sampleTime))
+        let offset = arrival - sampleTime
+        source.samples.append((arrival, offset))
+        source.minOffset = min(source.minOffset, offset)
+        // Re-estimate at 20 Hz, not per sample: it sorts the whole window.
+        guard arrival - source.lastEstimate >= 0.05 else { return }
+        source.lastEstimate = arrival
         let cutoff = arrival - Self.window
         if let firstKept = source.samples.firstIndex(where: { $0.arrival >= cutoff }), firstKept > 0 {
             source.samples.removeFirst(firstKept)
         }
+        source.minOffset = source.samples.map(\.offset).min()!
         guard source.samples.count >= 8 else { return }
 
         // Lateness of each packet relative to the fastest one in the window.
-        let base = source.samples.map(\.offset).min()!
+        let base = source.minOffset
         let lateness = source.samples.map { $0.offset - base }.sorted()
         let p95 = lateness[min(lateness.count - 1, Int(Double(lateness.count) * 0.95))]
         let target = min(Self.maxMargin, max(Self.minMargin, p95 + source.typicalSpan + 0.001))
 
         // Grow quickly when the network gets worse, shrink slowly after.
-        let rate = target > source.margin ? 0.25 : 0.02
+        // (Per 50 ms estimate: about what 0.25 and 0.02 per sample were.)
+        let rate = target > source.margin ? 0.9 : 0.2
         source.margin += (target - source.margin) * rate
     }
 

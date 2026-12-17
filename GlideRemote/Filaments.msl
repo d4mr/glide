@@ -1,0 +1,71 @@
+#include <metal_stdlib>
+using namespace metal;
+
+struct Photon {
+    float4 position [[position]];
+    float size [[point_size]];
+    half4 tint;
+};
+
+float hash(uint i) {
+    i ^= i >> 16;
+    i *= 0x7feb352du;
+    i ^= i >> 15;
+    i *= 0x846ca68bu;
+    return float(i ^ (i >> 16)) * 2.3283064e-10f;
+}
+
+float2 direction(float angle) {
+    return float2(cos(angle), sin(angle));
+}
+
+// Project a pleated band into a slow three-lobed orbit. Rows of fine
+// points have different depths, so the light gathers along the folds.
+vertex Photon filament(uint id [[vertex_id]], constant float4 &frame [[buffer(0)]]) {
+    float2 size = frame.xy;
+    float time = frame.w;
+    float v = hash(id + 76117);
+    float seed = hash(id);
+    bool mist = (id % 5 == 0);
+
+    float s = float(id % 512) / 512;
+    float lane = float(id / 512) / 95;
+    float a = 6.283185f * (s + 0.018 * time + 0.035 * sin(6 * lane + time * 0.5));
+    float w = 2 * lane - 1;
+    float twist = 1.5 * a - time * 0.52;
+    float fold = cos(twist) * w;
+    float z = sin(twist) * w;
+    float radius = 0.65 + 0.29 * fold + 0.075 * cos(3*a - time)
+                 + 0.038 * sin(8 * fold + 4*a + time);
+    float2 q = radius * direction(a);
+    q.y = q.y * 0.78 + 0.28 * z + 0.12 * sin(2 * a + 0.54 * time);
+    q.x += 0.14 * z;
+    q = float2(0.91*q.x + 0.415*q.y, -0.415*q.x + 0.91*q.y);
+    float scatter = mist ? 0.21 * seed*seed : 0.003;
+    q += scatter * direction(v * 6.283185 + time * 0.42);
+    float2 p = size * 0.5 + q * min(size.x, size.y) * 0.421;
+    float sweep = powr(saturate(0.5 + 0.5*cos(a - 1.65 * time)), 7.0f);
+    float hue = saturate(0.36 + z * 0.32 + 0.32 * sin(a + time * 0.66) + 0.36 * sweep);
+    float light = (0.255 + 0.33 * sweep + 0.29 * powr(abs(w), 6.0f)) * (0.35 + 0.65 * seed);
+    float diameter = mist ? 0.8 + v * 1.6 : 1.25 + seed * 0.7;
+
+    float3 color = mix(float3(0.20, 0.19, 1), float3(0.05, 0.65, 1), hue);
+    color = mix(color, float3(0.8, 1, 1), smoothstep(0.72f, 1.0f, hue));
+    // Defocus a sparse subset of each strand for a soft optical edge.
+    if (mist) light *= 0.64;
+    if (seed < 0.11) {
+        diameter *= 5.5;
+        light *= 0.13;
+    }
+    Photon out;
+    out.position = float4((p / size * 2 - 1) * float2(1, -1), 0, 1);
+    out.size = diameter * frame.z;
+    out.tint = half4(float4(color * light, light));
+    return out;
+}
+
+fragment half4 spark(Photon in [[stage_in]], float2 coord [[point_coord]]) {
+    float2 d = 2 * coord - 1;
+    half intensity = half(saturate(1 - dot(d, d)));
+    return in.tint * intensity * intensity;
+}

@@ -1,43 +1,4 @@
-//
-//  Theme.swift
-//  Glide (iOS remote)
-//
-//  A small, opinionated design system so the app feels cohesive and premium.
-//
-
 import SwiftUI
-
-enum Glide {
-    /// One confident accent — a warm signal orange. Used sparingly.
-    static let accent = Color(hex: 0xEE6C2D)
-
-    /// A restrained two-stop gradient *within the warm family* (amber → deep
-    /// orange) for the few accented surfaces: the selected tab, the play
-    /// button, and glows. No cross-hue rainbow.
-    static let accentGradient = LinearGradient(
-        colors: [Color(hex: 0xFF9A46), Color(hex: 0xE85D1C)],
-        startPoint: .topLeading, endPoint: .bottomTrailing)
-
-    /// Warm near-black canvas — two close values for a barely-there gradient
-    /// rather than a hue shift.
-    static let background = LinearGradient(
-        colors: [Color(hex: 0x16130F), Color(hex: 0x0B0A08)],
-        startPoint: .top, endPoint: .bottom)
-
-    static let surface = Color.white.opacity(0.055)
-    static let surfaceStroke = Color.white.opacity(0.09)
-}
-
-extension Color {
-    init(hex: UInt32, alpha: Double = 1) {
-        self.init(
-            .sRGB,
-            red: Double((hex >> 16) & 0xFF) / 255,
-            green: Double((hex >> 8) & 0xFF) / 255,
-            blue: Double(hex & 0xFF) / 255,
-            opacity: alpha)
-    }
-}
 
 /// Frosted-glass card modifier reused for panels and buttons. Real Liquid
 /// Glass on iOS 26 and later; a material with a hairline before that.
@@ -65,5 +26,40 @@ struct GlassCard: ViewModifier {
 extension View {
     func glassCard(cornerRadius: CGFloat = 22) -> some View {
         modifier(GlassCard(cornerRadius: cornerRadius))
+    }
+}
+
+struct GlassPanel: View {
+    // Generate once so the texture stays fixed while gestures and controls animate.
+    private static let grain: CGImage = {
+        let width = 192
+        var seed: UInt32 = 327
+        let bytes = (0..<(width * width)).map { _ -> UInt8 in
+            seed = seed &* 1664525 &+ 1013904223
+            let sample = Double(seed >> 24) / 255
+            return UInt8(sample * sample * 255)
+        }
+        return CGImage(width: width, height: width, bitsPerComponent: 8, bitsPerPixel: 8,
+                       bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                       bitmapInfo: [], provider: CGDataProvider(data: Data(bytes) as CFData)!,
+                       decode: nil, shouldInterpolate: false, intent: .defaultIntent)!
+    }()
+
+    var body: some View {
+        let rim = RoundedRectangle(cornerRadius: 28, style: .continuous)
+        rim.fill(LinearGradient(colors: [Color(white: 0.107), Color(white: 0.055)],
+                                startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay {
+                Image(decorative: Self.grain, scale: 2)
+                    .interpolation(.none)
+                    .resizable(resizingMode: .tile)
+                    .opacity(0.04)
+                    .clipShape(rim)
+            }
+            .overlay {
+                rim.strokeBorder(LinearGradient(colors: [.white.opacity(0.19), .white.opacity(0.055)],
+                                                startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            .allowsHitTesting(false)
     }
 }

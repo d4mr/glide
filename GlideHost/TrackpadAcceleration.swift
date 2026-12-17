@@ -147,13 +147,24 @@ final class PointerAcceleration {
 /// 2026-12-17) on Macs without a trackpad.
 enum TrackpadCurveSource {
     static func current() -> ParametricCurve {
-        let (curves, setting) = fromRegistry() ?? (fallbackCurves, nil)
+        let (curves, setting) = fromRegistry(type: "HIDTrackpadAcceleration", curvesKey: "HIDAccelCurves")
+            ?? (fallbackCurves, nil)
         let acceleration = setting ?? preferenceSetting() ?? 0.6875
         return ParametricCurve(curves: curves, acceleration: acceleration)
             ?? ParametricCurve(curves: fallbackCurves, acceleration: 0.6875)!
     }
 
-    private static func fromRegistry() -> ([ParametricCurve], Double?)? {
+    /// The trackpad's two-finger scroll curve (`HIDScrollAccelCurves`) at
+    /// the user's Scrolling speed.
+    static func scroll() -> ParametricCurve {
+        let (curves, setting) = fromRegistry(type: "HIDTrackpadScrollAcceleration",
+                                             curvesKey: "HIDScrollAccelCurves") ?? (fallbackScrollCurves, nil)
+        return ParametricCurve(curves: curves, acceleration: setting ?? 0.3125)
+            ?? ParametricCurve(curves: fallbackScrollCurves, acceleration: 0.3125)!
+    }
+
+    private static func fromRegistry(type: String, curvesKey: String) -> ([ParametricCurve], Double?)? {
+        let typeKey = type == "HIDTrackpadAcceleration" ? "HIDPointerAccelerationType" : "HIDScrollAccelerationType"
         var iterator: io_iterator_t = 0
         guard IOServiceGetMatchingServices(kIOMainPortDefault, IOServiceMatching("IOHIDEventService"),
                                            &iterator) == KERN_SUCCESS else { return nil }
@@ -164,12 +175,12 @@ enum TrackpadCurveSource {
                 IORegistryEntryCreateCFProperty(service, key as CFString, kCFAllocatorDefault, 0)?
                     .takeRetainedValue()
             }
-            guard prop("HIDPointerAccelerationType") as? String == "HIDTrackpadAcceleration",
-                  let raw = prop("HIDAccelCurves") as? [[String: NSNumber]], !raw.isEmpty else { continue }
+            guard prop(typeKey) as? String == type,
+                  let raw = prop(curvesKey) as? [[String: NSNumber]], !raw.isEmpty else { continue }
             let curves = raw.map { ParametricCurve($0.mapValues(\.doubleValue)) }
             var setting: Double?
             if let props = prop("HIDEventServiceProperties") as? [String: Any],
-               let v = props["HIDTrackpadAcceleration"] as? NSNumber {
+               let v = props[type] as? NSNumber {
                 setting = v.doubleValue / 65536
             }
             return (curves, setting)
@@ -192,5 +203,16 @@ enum TrackpadCurveSource {
         ParametricCurve(["HIDAccelIndex": v[0], "HIDAccelGainLinear": v[1], "HIDAccelGainParabolic": v[2],
                          "HIDAccelGainCubic": v[3], "HIDAccelTangentSpeedLinear": v[4],
                          "HIDAccelTangentSpeedParabolicRoot": v[5]])
+    }
+
+    private static let fallbackScrollCurves: [ParametricCurve] = [
+        [0, 65536, 0, 393216, 786432], [8192, 62259, 39322, 406323, 786432],
+        [32768, 58982, 58982, 419430, 786432], [45056, 55706, 78643, 432538, 786432],
+        [57344, 52429, 91750, 445645, 786432], [65536, 49152, 104858, 458752, 786432],
+        [98304, 45875, 117965, 471859, 786432], [131072, 42598, 131072, 484966, 786432],
+        [163840, 39322, 144179, 498074, 786432], [196608, 36045, 157286, 511181, 786432],
+    ].map { v in
+        ParametricCurve(["HIDAccelIndex": v[0], "HIDAccelGainLinear": v[1], "HIDAccelGainParabolic": v[2],
+                         "HIDAccelTangentSpeedLinear": v[3], "HIDAccelTangentSpeedParabolicRoot": v[4]])
     }
 }

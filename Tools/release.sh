@@ -9,6 +9,7 @@
 #   - notarytool profile "glide-notary" (xcrun notarytool store-credentials)
 #   - Sparkle EdDSA private key in the keychain under account "d4mr-glide"
 #   - gh signed in with push access to d4mr/glide
+#   - uv (the disk image is laid out by `uvx dmgbuild`)
 # Bump MARKETING_VERSION and CURRENT_PROJECT_VERSION before running: Sparkle
 # compares CFBundleVersion.
 set -euo pipefail
@@ -70,11 +71,15 @@ ditto -c -k --sequesterRsrc --keepParent "$APP" "$DIST/$ZIP"
 # installing is a drag. Signed and notarized on its own. The zip above stays
 # for Sparkle.
 DMG="Glide-$VERSION.dmg"
-STAGE="$WORK/dmg"; rm -rf "$STAGE"; mkdir -p "$STAGE"
-ditto "$APP" "$STAGE/Glide.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -volname "Glide $VERSION" -srcfolder "$STAGE" -fs APFS \
-  -format ULMO -ov "$WORK/$DMG" -quiet
+# Styled window: background drawn by dmg_background.swift, layout written by
+# dmgbuild (no Finder scripting).
+BG="$WORK/dmg-background"
+swiftc -O "$ROOT/Tools/dmg_background.swift" -o "$WORK/dmg_background"
+"$WORK/dmg_background" "$BG"
+tiffutil -cathidpicheck "$BG/background.png" "$BG/background@2x.png" -out "$BG/background.tiff"
+rm -f "$WORK/$DMG"
+uvx dmgbuild -s "$ROOT/Tools/dmg_settings.py" -D app="$APP" -D background="$BG/background.tiff" \
+  "Glide $VERSION" "$WORK/$DMG"
 codesign --sign "Developer ID Application: Veloccy Private Limited ($TEAM)" --timestamp "$WORK/$DMG"
 xcrun notarytool submit "$WORK/$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
 xcrun stapler staple "$WORK/$DMG"

@@ -105,7 +105,8 @@ struct ConnectedView: View {
             .buttonStyle(PressableStyle())
 
             HStack(spacing: 7) {
-                Circle().fill(.green).frame(width: 8, height: 8)
+                Circle().fill(Glide.accent).frame(width: 8, height: 8)
+                    .shadow(color: Glide.accent, radius: 5)
                 Text(hostName)
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.white)
@@ -154,13 +155,14 @@ private struct ModeSwitcher: View {
                         Text(mode.title)
                     }
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(selection == mode ? .white : .white.opacity(0.45))
+                    .foregroundStyle(selection == mode ? .white : .white.opacity(0.67))
                     .frame(maxWidth: .infinity)
                     .frame(height: 38)
                     .background {
                         if selection == mode {
                             Capsule()
                                 .fill(Glide.accentGradient)
+                                .overlay(Capsule().strokeBorder(.white.opacity(0.25)))
                                 .matchedGeometryEffect(id: "switcher", in: ns)
                         }
                     }
@@ -182,6 +184,7 @@ private struct TrackpadPane: View {
     @Binding var keyboardActive: Bool
     @Binding var modifiers: GlideModifiers
     let sendKey: (GlideMessage) -> Void
+    @State private var touching = false
 
     var body: some View {
         VStack(spacing: 14) {
@@ -192,27 +195,35 @@ private struct TrackpadPane: View {
     }
 
     private var trackpad: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(Glide.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .stroke(Glide.surfaceStroke, lineWidth: 1)
-                )
-
-            VStack(spacing: 8) {
-                Image(systemName: "hand.draw")
-                    .font(.system(size: 30))
-                Text("Slide to move · tap to click\nTwo fingers to scroll\nThree fingers for Mission Control & Spaces")
-                    .font(.caption)
+        TrackpadSurface(send: client.send, flush: client.flushMotion, touching: $touching)
+            .background {
+                ViewThatFits(in: .vertical) {
+                    VStack(spacing: 12) {
+                        Image("Glider")
+                            .resizable()
+                            .frame(width: 48, height: 48)
+                            .accessibilityHidden(true)
+                        Text("Slide to move · Tap to click")
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(.white.opacity(0.78))
+                        Text("Two fingers to scroll\nThree for Mission Control & Spaces")
+                            .font(.caption)
+                            .lineSpacing(4)
+                            .foregroundStyle(.white.opacity(0.56))
+                    }
                     .multilineTextAlignment(.center)
+                    .opacity(touching ? 0 : 1)
+                    .animation(touching ? .easeOut(duration: 0.12) : .easeIn(duration: 0.3).delay(0.25),
+                               value: touching)
+                    Color.clear
+                }
             }
-            .foregroundStyle(.white.opacity(0.12))
-            .allowsHitTesting(false)
-
-            TrackpadSurface(send: client.send)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background { GlassPanel() }
+            .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+            // Touches near the screen edges go to the trackpad first
+            // instead of waiting on (or being taken by) iOS's edge swipes.
+            .defersSystemGestures(on: .all)
     }
 
     private var buttonRow: some View {
@@ -289,7 +300,7 @@ struct ModifierKey: View {
         } label: {
             Text(symbol)
                 .font(.callout.weight(.semibold))
-                .foregroundStyle(isOn ? .black : .white)
+                .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background {
                     if isOn {

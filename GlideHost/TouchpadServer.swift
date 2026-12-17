@@ -54,6 +54,10 @@ final class TouchpadServer: ObservableObject {
     private var listener: NWListener?
     private var motionListener: NWListener?
     private var sessions: [UInt8: Session] = [:]
+    /// Held while any phone is connected: a menu-bar app with no windows
+    /// is fair game for App Nap, which would coalesce its socket and timer
+    /// wake-ups.
+    private var activity: NSObjectProtocol?
     private var nextSessionID: UInt8 = 1
     private nonisolated var queue: DispatchQueue { engine.queue }
 
@@ -151,7 +155,7 @@ final class TouchpadServer: ObservableObject {
     func stop() {
         for session in sessions.values { close(session) }
         sessions.removeAll()
-        remotes = []
+        publishRemotes()
         listener?.cancel(); listener = nil
         motionListener?.cancel(); motionListener = nil
         state = .idle
@@ -273,6 +277,14 @@ final class TouchpadServer: ObservableObject {
             if n > 1 { list[i].name += " \(n)" }
         }
         remotes = list
+        if sessions.isEmpty, let held = activity {
+            ProcessInfo.processInfo.endActivity(held)
+            activity = nil
+        } else if !sessions.isEmpty, activity == nil {
+            activity = ProcessInfo.processInfo.beginActivity(
+                options: [.latencyCritical, .userInitiatedAllowingIdleSystemSleep],
+                reason: "A phone is connected to Glide")
+        }
     }
 
     // MARK: - Motion channel

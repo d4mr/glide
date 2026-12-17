@@ -9,11 +9,29 @@
 
 import CoreGraphics
 import AppKit
+import os
+
+/// Counts display reconfigurations, so the injector re-reads display
+/// bounds only when they change.
+enum DisplayWatcher {
+    private static let counter = OSAllocatedUnfairLock(initialState: 0)
+    static var generation: Int { counter.withLock { $0 } }
+
+    /// Registers once, on first use.
+    static let start: Void = {
+        CGDisplayRegisterReconfigurationCallback({ _, flags, _ in
+            guard !flags.contains(.beginConfigurationFlag) else { return }
+            DisplayWatcher.counter.withLock { $0 += 1 }
+        }, nil)
+    }()
+}
 
 /// Turns incoming remote events into actual pointer / keyboard activity.
 /// Everything funnels through `apply(_:)` on the server's network queue, so
 /// the control and motion channels inject in one order.
 final class EventInjector: @unchecked Sendable {
+
+    init() { DisplayWatcher.start }
 
     /// Scroll-wheel speed multiplier.
     var scrollSpeed: Double = 1.0
@@ -27,15 +45,25 @@ final class EventInjector: @unchecked Sendable {
     /// position back from the system each time would round away sub-point
     /// motion, which makes slow movement stutter.
     private var cursor: CGPoint?
+    /// Where we recently posted the cursor. WindowServer applies posted
+    /// moves asynchronously, so reading the position straight after posting
+    /// can still return an older one of ours; that must not be mistaken for
+    /// the real trackpad or a mouse moving it.
+    private var recentTargets: [CGPoint] = []
     /// Scroll left over after rounding to whole pixels, carried forward.
     private var scrollRemainder = CGVector.zero
+
+    /// Active display rects, refreshed when the display setup changes
+    /// rather than queried on every move.
+    private var displayRects: [CGRect] = []
+    private var displayGeneration = -1
 
     /// Applies a discrete or already-timed message. Moves and scrolls arrive
     /// here pre-accelerated, from the playout tick (see MotionPlayout).
     func apply(_ message: GlideMessage) {
         switch message {
         case let .move(dx, dy, _):    moveCursor(dx: Double(dx), dy: Double(dy))
-        case let .scroll(dx, dy, _):  scroll(dx: Double(dx), dy: Double(dy))
+        case let .scroll(dx, dy, _):  scroll(dx: Double(dx), dy: Double(dy), stage: .changed)
         case let .mouseDown(button):  mouseDown(button)
         case let .mouseUp(button):    mouseUp(button)
         case let .click(button):      click(button)
@@ -60,9 +88,10 @@ final class EventInjector: @unchecked Sendable {
     /// mouse) has moved it since; then theirs wins.
     private func currentLocation() -> CGPoint {
         let system = systemLocation()
-        if let cursor, abs(cursor.x - system.x) < 1.5, abs(cursor.y - system.y) < 1.5 {
-            return cursor
-        }
+        guard let cursor else { return system }
+        func near(_ p: CGPoint) -> Bool { abs(p.x - system.x) < 1.5 && abs(p.y - system.y) < 1.5 }
+        if near(cursor) || recentTargets.contains(where: near) { return cursor }
+        recentTargets.removeAll()
         return system
     }
 
@@ -70,10 +99,17 @@ final class EventInjector: @unchecked Sendable {
     /// isn't enough with displays of different sizes, so a point that falls
     /// in a gap is pulled onto the display nearest to it.
     private func clampToDisplays(_ point: CGPoint) -> CGPoint {
-        var ids = [CGDirectDisplayID](repeating: 0, count: 16)
-        var count: UInt32 = 0
-        guard CGGetActiveDisplayList(16, &ids, &count) == .success, count > 0 else { return point }
-        let rects = ids.prefix(Int(count)).map { CGDisplayBounds($0) }
+        let generation = DisplayWatcher.generation
+        if generation != displayGeneration {
+            displayGeneration = generation
+            var ids = [CGDirectDisplayID](repeating: 0, count: 16)
+            var count: UInt32 = 0
+            if CGGetActiveDisplayList(16, &ids, &count) == .success {
+                displayRects = ids.prefix(Int(count)).map { CGDisplayBounds($0) }
+            }
+        }
+        let rects = displayRects
+        guard !rects.isEmpty else { return point }
         if rects.contains(where: { $0.contains(point) }) { return point }
 
         var best = point
@@ -93,8 +129,15 @@ final class EventInjector: @unchecked Sendable {
         let from = currentLocation()
         let target = clampToDisplays(CGPoint(x: from.x + dx, y: from.y + dy))
         cursor = target
+        recentTargets.append(target)
+        if recentTargets.count > 8 { recentTargets.removeFirst() }
+        if pendingDown != nil, abs(target.x - pendingDown!.at.x) + abs(target.y - pendingDown!.at.y) > 3 {
+            // A press that might have been the start of a double-click is
+            // moving: it's a drag after all.
+            commitPendingDown(clickCount: 1)
+        }
 
-        let type: CGEventType = leftButtonDown ? .leftMouseDragged : .mouseMoved
+        let type: CGEventType = leftButtonDown && pendingDown == nil ? .leftMouseDragged : .mouseMoved
         let event = CGEvent(mouseEventSource: nil, mouseType: type,
                             mouseCursorPosition: target, mouseButton: .left)
         // Reporting deltas helps games / drawing apps that read them directly.
@@ -103,20 +146,51 @@ final class EventInjector: @unchecked Sendable {
         event?.post(tap: .cghidEventTap)
     }
 
-    func scroll(dx: Double, dy: Double) {
+    /// Where a scroll event sits in its gesture. macOS needs these to
+    /// rubber-band at edges, swipe between pages, snap, and tell coasting
+    /// from fingers on the glass.
+    enum ScrollStage {
+        case began, changed, momentumBegan, momentum
+    }
+
+    /// Posts one continuous (trackpad-style) scroll. Deltas are pixels,
+    /// already accelerated; this applies direction and the speed setting.
+    func scroll(dx: Double, dy: Double, stage: ScrollStage) {
         let sign: Double = naturalScrolling ? 1 : -1
         let x = sign * dx * scrollSpeed + scrollRemainder.dx
         let y = sign * dy * scrollSpeed + scrollRemainder.dy
         let vx = x.rounded(.towardZero), vy = y.rounded(.towardZero)
         scrollRemainder = CGVector(dx: x - vx, dy: y - vy)
-        guard vx != 0 || vy != 0 else { return }
+        // A gesture's first event must go out even if it rounds to nothing.
+        guard vx != 0 || vy != 0 || stage == .began || stage == .momentumBegan else { return }
+        switch stage {
+        case .began:         postScroll(Int(vx), Int(vy), phase: 1, momentum: 0)
+        case .changed:       postScroll(Int(vx), Int(vy), phase: 2, momentum: 0)
+        case .momentumBegan: postScroll(Int(vx), Int(vy), phase: 0, momentum: 1)
+        case .momentum:      postScroll(Int(vx), Int(vy), phase: 0, momentum: 2)
+        }
+    }
+
+    /// Fingers lifted (or the gesture was abandoned).
+    func endScroll() {
+        scrollRemainder = .zero
+        postScroll(0, 0, phase: 4, momentum: 0)
+    }
+
+    func endMomentum() {
+        scrollRemainder = .zero
+        postScroll(0, 0, phase: 0, momentum: 3)
+    }
+
+    private func postScroll(_ x: Int, _ y: Int, phase: Int64, momentum: Int64) {
         let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel,
                             wheelCount: 2,
-                            wheel1: Int32(clamping: Int(vy)),   // vertical
-                            wheel2: Int32(clamping: Int(vx)),   // horizontal
+                            wheel1: Int32(clamping: y),   // vertical
+                            wheel2: Int32(clamping: x),   // horizontal
                             wheel3: 0)
-        // Mark it as trackpad-style continuous scrolling.
         event?.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
+        event?.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+        event?.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
         event?.post(tap: .cghidEventTap)
     }
 
@@ -130,15 +204,56 @@ final class EventInjector: @unchecked Sendable {
     // reliability), so each is applied once: a repeat is a duplicate.
     private var rightButtonDown = false
 
+    // Click counting, so double and triple clicks register. Taps (`.click`)
+    // and button presses (down then up) each count up within the system's
+    // double-click time and a few points of the last click. A press right
+    // after a click waits to see whether it moves: moving makes it a plain
+    // drag (a window or file, not a double-click-drag that would zoom the
+    // window or open the file), lifting makes it the next click.
+    private var lastClick: (button: GlideButton, at: CGPoint, time: Double, count: Int64)?
+    private var pendingDown: (button: GlideButton, at: CGPoint)?
+    private var heldClickCount: Int64 = 1
+
+    private func nextClickCount(_ button: GlideButton, at point: CGPoint) -> Int64 {
+        let now = ProcessInfo.processInfo.systemUptime
+        if let last = lastClick, last.button == button, now - last.time <= NSEvent.doubleClickInterval,
+           abs(last.at.x - point.x) < 5, abs(last.at.y - point.y) < 5 {
+            return last.count + 1
+        }
+        return 1
+    }
+
+    private func noteClick(_ button: GlideButton, at point: CGPoint, count: Int64) {
+        lastClick = (button, point, ProcessInfo.processInfo.systemUptime, count)
+    }
+
+    private func pointerLocation() -> CGPoint {
+        cursor.map { _ in currentLocation() } ?? systemLocation()
+    }
+
     private func mouseDown(_ button: GlideButton) {
         if button == .left {
-            guard !leftButtonDown else { return }
+            guard !leftButtonDown, pendingDown == nil else { return }
             leftButtonDown = true
         } else {
             guard !rightButtonDown else { return }
             rightButtonDown = true
         }
-        postButton(button, down: true)
+        let at = pointerLocation()
+        let count = nextClickCount(button, at: at)
+        if count > 1 {
+            pendingDown = (button, at)
+            return
+        }
+        heldClickCount = 1
+        postButton(button, down: true, at: at, clickCount: 1)
+    }
+
+    private func commitPendingDown(clickCount: Int64) {
+        guard let pending = pendingDown else { return }
+        pendingDown = nil
+        heldClickCount = clickCount
+        postButton(pending.button, down: true, at: pending.at, clickCount: clickCount)
     }
 
     private func mouseUp(_ button: GlideButton) {
@@ -149,11 +264,18 @@ final class EventInjector: @unchecked Sendable {
             guard rightButtonDown else { return }
             rightButtonDown = false
         }
-        postButton(button, down: false)
+        if let pending = pendingDown, pending.button == button {
+            commitPendingDown(clickCount: nextClickCount(button, at: pending.at))
+        }
+        let at = pointerLocation()
+        postButton(button, down: false, at: at, clickCount: heldClickCount)
+        noteClick(button, at: at, count: heldClickCount)
+        heldClickCount = 1
     }
 
-    private func postButton(_ button: GlideButton, down: Bool, clickCount: Int64 = 1) {
-        let location = cursor.map { _ in currentLocation() } ?? systemLocation()
+    private func postButton(_ button: GlideButton, down: Bool, at location: CGPoint? = nil,
+                            clickCount: Int64 = 1) {
+        let location = location ?? pointerLocation()
         let type: CGEventType
         switch (button, down) {
         case (.left, true):   type = .leftMouseDown
@@ -168,8 +290,11 @@ final class EventInjector: @unchecked Sendable {
     }
 
     private func click(_ button: GlideButton) {
-        postButton(button, down: true)
-        postButton(button, down: false)
+        let at = pointerLocation()
+        let count = nextClickCount(button, at: at)
+        postButton(button, down: true, at: at, clickCount: count)
+        postButton(button, down: false, at: at, clickCount: count)
+        noteClick(button, at: at, count: count)
     }
 
     private func doubleClick() {
@@ -179,6 +304,7 @@ final class EventInjector: @unchecked Sendable {
         // Second click carries clickState 2 so apps register a double-click.
         postButton(.left, down: true, clickCount: 2)
         postButton(.left, down: false, clickCount: 2)
+        noteClick(.left, at: pointerLocation(), count: 2)
     }
 
     // MARK: - Keyboard

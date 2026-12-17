@@ -47,8 +47,11 @@ events; it never reads the screen, your windows or your keystrokes.
   Apple's open-source algorithm. It follows your Trackpad speed setting.
 - ⚡ **Low latency.** Motion rides encrypted UDP; a 7-byte packet per touch
   sample; Wi-Fi voice-class priority. See [How it works](#how-it-works).
-- 👆 **Tap to click**, two-finger tap to right-click, tap-and-a-half to drag
-- ✌️ **Two-finger scroll** with inertial momentum (natural or reverse)
+- 👆 **Tap to click**, double and triple tap for double and triple click,
+  two-finger tap to right-click, tap-and-a-half to drag
+- ✌️ **Two-finger scroll** on the trackpad's own scroll curve, posted as real
+  scroll gestures with Mac-side momentum: rubber-banding, swipe back and
+  forward between pages, and touching the glass stops a coast
 - 🖐️ **Three-finger swipes**: up for Mission Control, down for App Exposé,
   left and right to switch Spaces
 - ⌨️ **Full keyboard** with sticky ⌘ ⌥ ⌃ ⇧ for shortcuts (⌘C, ⌘Space, ⌘Tab…),
@@ -84,7 +87,9 @@ The project is signed with team `9QP4FT89XV`. To build your
 own, change the team and the bundle IDs (`com.d4mr.glide`,
 `com.d4mr.glide.mac`) to yours.
 
-The app icon is generated from code: `swift Tools/generate_icons.swift`.
+Both apps use [Shared/AppIcon.icon](Shared/AppIcon.icon). Open it in Icon
+Composer to preview appearances, or edit the wing, wake, and ripples in
+its `Assets` folder as SVGs. Xcode generates the platform icons at build time.
 
 Releases: bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`, commit, then
 `Tools/release.sh` archives, signs with the Developer ID, notarizes, staples,
@@ -150,9 +155,10 @@ release. The script header lists what the release Mac needs.
 Glide.xcodeproj
 Shared/      GlideProtocol.swift   wire format (both apps)
              GlideSecurity.swift   TLS/DTLS pairing parameters
+             AppIcon.icon          shared vector artwork
 GlideHost/   macOS menu-bar app    server, motion engine, acceleration, injection
 GlideRemote/ iOS app               trackpad, keyboard, remote, discovery
-Tools/       generate_icons.swift  app-icon generator
+Tools/       release.sh            macOS release script
 ```
 
 ## Privacy & security

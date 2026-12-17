@@ -33,28 +33,15 @@ struct DiscoveryView: View {
     // MARK: Hero
 
     private var hero: some View {
-        VStack(spacing: 18) {
-            ZStack {
-                Circle()
-                    .fill(Glide.accentGradient)
-                    .frame(width: 96, height: 96)
-                    .blur(radius: 18)
-                    .opacity(0.6)
-                Image(systemName: "rectangle.and.hand.point.up.left.fill")
-                    .font(.system(size: 40, weight: .semibold))
-                    .foregroundStyle(.white)
-            }
-            VStack(spacing: 6) {
-                Text("Glide")
-                    .font(.system(size: 34, weight: .bold, design: .rounded))
-                    .foregroundStyle(.white)
-                Text("Your iPhone, now a trackpad.")
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.6))
-            }
+        HStack(spacing: 10) {
+            Image("Glider")
+                .resizable()
+                .frame(width: 37, height: 37)
+                .accessibilityHidden(true)
+            Text("Glide")
+                .font(.system(size: 29, weight: .semibold, design: .rounded))
         }
-        .padding(.top, 60)
-        .padding(.bottom, 36)
+        .padding(.top, 28)
     }
 
     // MARK: Host list
@@ -68,7 +55,7 @@ struct DiscoveryView: View {
                 HStack {
                     Text("NEARBY MACS")
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.4))
+                        .foregroundStyle(.white.opacity(0.62))
                         .tracking(1.5)
                     Spacer()
                     if client.isScanning { miniSpinner }
@@ -97,7 +84,7 @@ struct DiscoveryView: View {
                     }
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(Glide.accent)
+                .tint(Glide.blue)
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 40)
@@ -108,23 +95,25 @@ struct DiscoveryView: View {
     }
 
     private var radar: some View {
-        VStack(spacing: 16) {
-            PulsingRadar()
+        VStack(spacing: 12) {
+            SearchField()
+                .frame(maxWidth: 320, minHeight: 110, idealHeight: 286, maxHeight: 300)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
             Text("Looking for your Mac…")
-                .font(.callout)
-                .foregroundStyle(.white.opacity(0.7))
+                .font(.title3.weight(.semibold))
             Text("Open Glide on your Mac and keep both devices on the same Wi-Fi.")
-                .font(.caption)
+                .font(.subheadline)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(.white.opacity(0.4))
-                .padding(.horizontal, 30)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: 270)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 40)
+        .padding(.bottom, 42)
     }
 
     private var miniSpinner: some View {
-        ProgressView().controlSize(.small).tint(.white.opacity(0.5))
+        ProgressView().controlSize(.small).tint(Glide.accent)
     }
 
     // MARK: Footer
@@ -144,7 +133,7 @@ struct DiscoveryView: View {
         } else {
             Text("Open source · MIT")
                 .font(.caption2)
-                .foregroundStyle(.white.opacity(0.25))
+                .foregroundStyle(.white.opacity(0.45))
                 .padding(.bottom, 20)
         }
     }
@@ -164,7 +153,7 @@ private struct HostRow: View {
             HStack(spacing: 14) {
                 Image(systemName: "macbook")
                     .font(.system(size: 22))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(Glide.accent)
                     .frame(width: 38)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(host.name)
@@ -211,13 +200,10 @@ private struct PairingSheet: View {
                 .padding(.top, 10)
 
             VStack(spacing: 12) {
-                ZStack {
-                    Circle().fill(Glide.accentGradient)
-                        .frame(width: 60, height: 60).blur(radius: 14).opacity(0.55)
-                    Image(systemName: "lock.fill")
-                        .font(.system(size: 24, weight: .semibold))
-                        .foregroundStyle(.white)
-                }
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 23, weight: .semibold))
+                    .foregroundStyle(Glide.accent)
+                    .frame(height: 56)
                 Text("Pair with \(host.name)")
                     .font(.headline).foregroundStyle(.white)
                 Text("Enter the 6-digit code shown in Glide on your Mac.")
@@ -290,29 +276,6 @@ private struct PairingSheet: View {
 }
 
 // MARK: - Decorative
-
-/// Three expanding rings to signal active scanning.
-private struct PulsingRadar: View {
-    @State private var animate = false
-    var body: some View {
-        ZStack {
-            ForEach(0..<3) { i in
-                Circle()
-                    .stroke(Glide.accent.opacity(0.5), lineWidth: 2)
-                    .frame(width: 40, height: 40)
-                    .scaleEffect(animate ? 2.4 : 0.8)
-                    .opacity(animate ? 0 : 0.8)
-                    .animation(.easeOut(duration: 2).repeatForever(autoreverses: false)
-                        .delay(Double(i) * 0.6), value: animate)
-            }
-            Image(systemName: "dot.radiowaves.left.and.right")
-                .font(.title2)
-                .foregroundStyle(.white)
-        }
-        .frame(height: 100)
-        .onAppear { animate = true }
-    }
-}
 
 /// A button style with a satisfying press-down scale.
 struct PressableStyle: ButtonStyle {

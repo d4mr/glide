@@ -22,6 +22,11 @@ final class MotionEngine: @unchecked Sendable {
     private let injector = EventInjector()
     private let playout = MotionPlayout()
     private var acceleration: [UInt8: PointerAcceleration] = [:]
+    private var scrollAcceleration: [UInt8: PointerAcceleration] = [:]
+    /// Accelerated moves from the datagram being decoded, posted as one
+    /// event when it's done (smoothing off): one WindowServer round trip
+    /// per packet instead of one per touch sample.
+    private var pendingMove: (dx: Double, dy: Double)?
     private var decoders: [UInt8: GlideFrameDecoder] = [:]
     private var greeted: Set<UInt8> = []
     private var timer: DispatchSourceTimer?
@@ -44,6 +49,7 @@ final class MotionEngine: @unchecked Sendable {
             self.smoothing = smoothing
             self.sensitivity = sensitivity
             for a in self.acceleration.values { a.sensitivity = sensitivity }
+            for a in self.scrollAcceleration.values { a.sensitivity = sensitivity }
             self.injector.scrollSpeed = scrollSpeed
             self.injector.naturalScrolling = naturalScrolling
         }
@@ -63,9 +69,10 @@ final class MotionEngine: @unchecked Sendable {
                 greeted.insert(session)
                 onHello?(session, name)
             } else if greeted.contains(session) {
-                handle(message, from: session, arrival: arrival)
+                handle(message, from: session, arrival: arrival, newestInPacket: true)
             }
         }
+        flushMove()
         decoders[session] = decoder
     }
 
@@ -74,14 +81,19 @@ final class MotionEngine: @unchecked Sendable {
         let arrival = Self.now()
         var decoder = GlideFrameDecoder()
         decoder.append(data)
+        var messages: [GlideMessage] = []
         while let message = decoder.next() {
             switch message {
             case .move, .scroll, .mouseDown, .mouseUp:
-                handle(message, from: session, arrival: arrival)
+                messages.append(message)
             default:
                 break   // anything else must come over the reliable channel
             }
         }
+        for (i, message) in messages.enumerated() {
+            handle(message, from: session, arrival: arrival, newestInPacket: i == messages.count - 1)
+        }
+        flushMove()
     }
 
     func endSession(_ session: UInt8) {
@@ -89,15 +101,20 @@ final class MotionEngine: @unchecked Sendable {
             self.emit(self.playout.flush(source: session))
             self.playout.remove(source: session)
             self.acceleration[session] = nil
+            self.scrollAcceleration[session] = nil
+            self.lastBoundary[session] = nil
+            if self.scrollOwner == session { self.endScrolling() }
             self.decoders[session] = nil
             self.lastStamp[session] = nil
             self.greeted.remove(session)
         }
     }
 
-    private func handle(_ message: GlideMessage, from session: UInt8, arrival: Double) {
+    private func handle(_ message: GlideMessage, from session: UInt8, arrival: Double,
+                        newestInPacket: Bool) {
         switch message {
         case let .move(dx, dy, t):
+            stopCoasting()
             let accel = acceleration[session] ?? {
                 // Read fresh per phone, so a change to Trackpad speed in
                 // System Settings applies from the next connection.
@@ -106,32 +123,181 @@ final class MotionEngine: @unchecked Sendable {
                 acceleration[session] = a; return a
             }()
             guard smoothing else {
-                playout.observe(source: session, stamp: t, arrival: arrival)
+                playout.observe(source: session, stamp: t, arrival: arrival, recordClock: newestInPacket)
                 logStatsIfDue(arrival)
                 let span = immediateSpan(session, .move, t)
                 let g = accel.gain(dx: Double(dx), dy: Double(dy), span: span)
-                injector.moveCursor(dx: Double(dx) * g, dy: Double(dy) * g)
+                let p = pendingMove ?? (0, 0)
+                pendingMove = (p.dx + Double(dx) * g, p.dy + Double(dy) * g)
                 return
             }
             playout.push(source: session, kind: .move, dx: Double(dx), dy: Double(dy),
-                         stamp: t, arrival: arrival) { accel.gain(dx: $0, dy: $1, span: $2) }
+                         stamp: t, arrival: arrival, recordClock: newestInPacket) { accel.gain(dx: $0, dy: $1, span: $2) }
             startTicking()
+        case let .scroll(dx, dy, t) where dx == 0 && dy == 0:
+            // An empty scroll marks fingers landing on or leaving the glass.
+            // It comes on both channels; the second copy is ignored.
+            flushMove()
+            emit(playout.flush(source: session))
+            guard lastBoundary[session] != t else { return }
+            lastBoundary[session] = t
+            scrollBoundary(session, t)
         case let .scroll(dx, dy, t):
+            if let boundary = lastBoundary[session], GlideClock.delta(from: boundary, to: t) < 0 {
+                return   // a straggler from before the fingers lifted
+            }
+            flushMove()
+            let accel = scrollAcceleration[session] ?? {
+                let a = PointerAcceleration(curve: TrackpadCurveSource.scroll())
+                a.sensitivity = sensitivity
+                scrollAcceleration[session] = a; return a
+            }()
             guard smoothing else {
-                _ = immediateSpan(session, .scroll, t)
-                injector.scroll(dx: Double(dx), dy: Double(dy))
+                let span = immediateSpan(session, .scroll, t)
+                let g = accel.gain(dx: Double(dx), dy: Double(dy), span: span)
+                scrollSample(session, dx: Double(dx) * g, dy: Double(dy) * g, span: span, stamp: t)
                 return
             }
+            scrollStamp[session] = t
+            playoutScrollSession = session
             playout.push(source: session, kind: .scroll, dx: Double(dx), dy: Double(dy),
-                         stamp: t, arrival: arrival)
+                         stamp: t, arrival: arrival, recordClock: newestInPacket) { accel.gain(dx: $0, dy: $1, span: $2) }
             startTicking()
         case .ping, .bind, .hello, .welcome:
             break
         default:
             // A discrete event: finish this phone's pending motion first, so a
             // click lands exactly where the finger stopped.
+            flushMove()
+            stopCoasting()
             emit(playout.flush(source: session))
             injector.apply(message)
+        }
+    }
+
+    private func flushMove() {
+        guard let move = pendingMove else { return }
+        pendingMove = nil
+        injector.moveCursor(dx: move.dx, dy: move.dy)
+    }
+
+    // MARK: Scroll gestures
+
+    /// Two-finger scrolls are posted as a gesture (began, changed, ended),
+    /// and the fling after lift-off coasts here on the Mac, as macOS's own
+    /// momentum phase: it doesn't depend on Wi-Fi, and fingers landing stop
+    /// it at once.
+    private enum ScrollMode { case idle, fingers, coasting }
+    private var scrollMode = ScrollMode.idle
+    private var scrollOwner: UInt8?
+    private var scrollVelocity = (x: 0.0, y: 0.0)       // accelerated px/s
+    private var scrollStamp: [UInt8: UInt16] = [:]       // last sample's finger time
+    private var lastScrollArrival = 0.0
+    private var lastBoundary: [UInt8: UInt16] = [:]
+    private var momentumStarted = false
+    private var lastMomentumTick = 0.0
+    private var scrollTimer: DispatchSourceTimer?
+    private var playoutScrollSession: UInt8 = 0
+
+    private static let minFlingSpeed = 160.0      // px/s at lift-off to coast
+    private static let maxFlingGap = 0.07         // lift must follow motion this closely
+    private static let momentumDecay = 4.6        // per second; higher = shorter coast
+    private static let momentumStopSpeed = 10.0   // px/s
+    /// Without a lift marker (phones before 1.2), a pause this long ends it.
+    private static let scrollTimeout = 0.15
+
+    private func scrollSample(_ session: UInt8, dx: Double, dy: Double, span: Double, stamp: UInt16?) {
+        if let stamp { scrollStamp[session] = stamp }
+        lastScrollArrival = Self.now()
+        let stage: EventInjector.ScrollStage
+        switch scrollMode {
+        case .coasting:
+            if momentumStarted { injector.endMomentum() }
+            fallthrough
+        case .idle:
+            scrollMode = .fingers
+            scrollOwner = session
+            scrollVelocity = (dx / span, dy / span)
+            stage = .began
+            startScrollTimer()
+        case .fingers:
+            let ix = dx / span, iy = dy / span
+            scrollVelocity = (scrollVelocity.x * 0.35 + ix * 0.65, scrollVelocity.y * 0.35 + iy * 0.65)
+            stage = .changed
+        }
+        injector.scroll(dx: dx, dy: dy, stage: stage)
+    }
+
+    private func scrollBoundary(_ session: UInt8, _ t: UInt16) {
+        switch scrollMode {
+        case .idle:
+            break
+        case .coasting:
+            stopCoasting()
+        case .fingers:
+            injector.endScroll()
+            let speed = (scrollVelocity.x * scrollVelocity.x + scrollVelocity.y * scrollVelocity.y).squareRoot()
+            let gap = scrollStamp[session].map { GlideClock.delta(from: $0, to: t) } ?? 1
+            if session == scrollOwner, speed >= Self.minFlingSpeed, gap >= 0, gap < Self.maxFlingGap {
+                scrollMode = .coasting
+                momentumStarted = false
+                lastMomentumTick = Self.now()
+            } else {
+                scrollMode = .idle
+                scrollOwner = nil
+            }
+        }
+    }
+
+    private func stopCoasting() {
+        guard scrollMode == .coasting else { return }
+        if momentumStarted { injector.endMomentum() }
+        scrollMode = .idle
+        scrollOwner = nil
+    }
+
+    /// Ends whatever scroll is in flight (a phone left, settings changed).
+    private func endScrolling() {
+        switch scrollMode {
+        case .fingers: injector.endScroll()
+        case .coasting: if momentumStarted { injector.endMomentum() }
+        case .idle: break
+        }
+        scrollMode = .idle
+        scrollOwner = nil
+    }
+
+    private func startScrollTimer() {
+        guard scrollTimer == nil else { return }
+        let timer = DispatchSource.makeTimerSource(flags: .strict, queue: queue)
+        timer.schedule(deadline: .now(), repeating: .microseconds(8333), leeway: .microseconds(300))
+        timer.setEventHandler { [weak self] in self?.scrollTick() }
+        timer.resume()
+        scrollTimer = timer
+    }
+
+    private func scrollTick() {
+        let now = Self.now()
+        switch scrollMode {
+        case .idle:
+            scrollTimer?.cancel()
+            scrollTimer = nil
+        case .fingers:
+            if now - lastScrollArrival > Self.scrollTimeout {
+                injector.endScroll()
+                scrollMode = .idle
+                scrollOwner = nil
+            }
+        case .coasting:
+            let dt = min(now - lastMomentumTick, 0.05)
+            lastMomentumTick = now
+            let decay = exp(-Self.momentumDecay * dt)
+            scrollVelocity = (scrollVelocity.x * decay, scrollVelocity.y * decay)
+            let speed = (scrollVelocity.x * scrollVelocity.x + scrollVelocity.y * scrollVelocity.y).squareRoot()
+            guard speed >= Self.momentumStopSpeed else { stopCoasting(); return }
+            injector.scroll(dx: scrollVelocity.x * dt, dy: scrollVelocity.y * dt,
+                            stage: momentumStarted ? .momentum : .momentumBegan)
+            momentumStarted = true
         }
     }
 
@@ -206,6 +372,10 @@ final class MotionEngine: @unchecked Sendable {
 
     private func emit(_ out: MotionOutput) {
         if out.moveX != 0 || out.moveY != 0 { injector.moveCursor(dx: out.moveX, dy: out.moveY) }
-        if out.scrollX != 0 || out.scrollY != 0 { injector.scroll(dx: out.scrollX, dy: out.scrollY) }
+        if out.scrollX != 0 || out.scrollY != 0 {
+            // Played out at the 4 ms tick; the owner is whichever phone is
+            // scrolling (two at once is not a real use).
+            scrollSample(playoutScrollSession, dx: out.scrollX, dy: out.scrollY, span: 0.004, stamp: nil)
+        }
     }
 }

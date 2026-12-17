@@ -354,6 +354,12 @@ final class TouchpadClient: ObservableObject {
         case let .move(dx, dy, t):
             guard let (x, y) = moveQuantizer.quantize(dx: dx, dy: dy) else { return }
             sendMotion(.move(dx: x, dy: y, t: t))
+        case let .scroll(dx, dy, _) where dx == 0 && dy == 0:
+            // Fingers landing or lifting: mirrored like a button, so the
+            // Mac always learns the gesture ended.
+            flushMotion()
+            if motionReady { motion?.send(content: message.wire, completion: .idempotent) }
+            control?.send(content: message.wire, completion: .idempotent)
         case let .scroll(dx, dy, t):
             guard let (x, y) = scrollQuantizer.quantize(dx: dx, dy: dy) else { return }
             sendMotion(.scroll(dx: x, dy: y, t: t))
@@ -386,7 +392,10 @@ final class TouchpadClient: ObservableObject {
         }
     }
 
-    private func flushMotion() {
+    /// Sends the motion queued so far as one packet. The touch surface calls
+    /// it at the end of each touch frame; the deferred call in `sendMotion`
+    /// only catches senders that don't.
+    func flushMotion() {
         guard !pendingMotion.isEmpty else { return }
         let connection = motionReady ? motion : control
         connection?.send(content: pendingMotion, completion: .idempotent)

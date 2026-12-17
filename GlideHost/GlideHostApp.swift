@@ -16,6 +16,11 @@ struct GlideHostApp: App {
     @StateObject private var updates = UpdateChecker()
 
     init() {
+        // A permission probe launched by PermissionsManager: answer and exit
+        // before any UI or networking starts.
+        if CommandLine.arguments.contains(PermissionsManager.checkFlag) {
+            exit(PermissionsManager.inProcessAccess() ? 0 : 1)
+        }
         let server = TouchpadServer()
         let permissions = PermissionsManager()
         // Advertise from launch (so launch-at-login just works), not from the

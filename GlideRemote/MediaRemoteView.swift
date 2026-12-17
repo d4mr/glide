@@ -27,13 +27,8 @@ struct MediaPane: View {
 
     private var artwork: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 28, style: .continuous)
-                .fill(Glide.surface)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 28, style: .continuous)
-                        .stroke(Glide.surfaceStroke, lineWidth: 1)
-                )
-            VStack(spacing: 18) {
+            GlassPanel()
+            VStack(spacing: 10) {
                 Equalizer(active: isPlaying)
                 VStack(spacing: 3) {
                     Text("Media Remote")
@@ -41,7 +36,7 @@ struct MediaPane: View {
                         .foregroundStyle(.white)
                     Text(isPlaying ? "Playing on your Mac" : "Paused")
                         .font(.caption)
-                        .foregroundStyle(.white.opacity(0.5))
+                        .foregroundStyle(.white.opacity(0.68))
                 }
             }
         }
@@ -103,8 +98,6 @@ private struct TransportButton: View {
                 Circle()
                     .fill(prominent ? AnyShapeStyle(Glide.accentGradient) : AnyShapeStyle(Glide.surface))
                     .overlay(Circle().stroke(Glide.surfaceStroke, lineWidth: prominent ? 0 : 1))
-                    .shadow(color: prominent ? Glide.accent.opacity(0.5) : .clear,
-                            radius: 18, y: 8)
                 Image(systemName: systemImage)
                     .font(.system(size: icon, weight: .bold))
                     .foregroundStyle(.white)
@@ -139,29 +132,29 @@ private struct VolumeButton: View {
 /// A row of bars that gently dance while "playing" and rest when paused.
 private struct Equalizer: View {
     let active: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var phase = false
-    private let bars = 5
-    private let heights: [CGFloat] = [0.45, 0.9, 0.6, 1.0, 0.5]
+    private let heights: [CGFloat] = [0.16, 0.42, 0.73, 0.5, 1, 0.84, 0.36, 0.64, 0.25]
 
     var body: some View {
-        HStack(alignment: .center, spacing: 7) {
-            ForEach(0..<bars, id: \.self) { i in
+        HStack(alignment: .center, spacing: 5) {
+            ForEach(heights.indices, id: \.self) { i in
                 Capsule()
-                    .fill(Glide.accentGradient)
-                    .frame(width: 9, height: barHeight(i))
+                    .fill(LinearGradient(colors: [Glide.accent, Glide.blue], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 6, height: barHeight(i))
                     .animation(
-                        .easeInOut(duration: 0.5 + Double(i) * 0.08)
+                        reduceMotion || !active ? nil : .easeInOut(duration: 0.4 + Double(i) * 0.04)
                         .repeatForever(autoreverses: true),
                         value: phase)
             }
         }
         .frame(height: 76)
-        .onAppear { phase = true }
+        .onChange(of: active, initial: true) { _, playing in phase = playing }
     }
 
     private func barHeight(_ i: Int) -> CGFloat {
-        guard active else { return 16 }
-        let base = heights[i % heights.count]
+        guard active else { return 6 + 24 * heights[i] }
+        let base = heights[i]
         return phase ? 18 + base * 56 : 18 + (1 - base) * 56
     }
 }
