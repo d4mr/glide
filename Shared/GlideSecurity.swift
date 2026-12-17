@@ -20,8 +20,9 @@ enum GlideSecurity {
     /// PSK identity hint (not secret) exchanged during the TLS handshake.
     private static let identity = "glide"
 
-    /// TLS_PSK_WITH_AES_128_GCM_SHA256 — the PSK cipher suite both ends use.
-    private static let pskCipherSuite: UInt16 = 0x00A8
+    /// TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256 — forward-secret AEAD PSK
+    /// cipher suite supported on both TLS 1.2 and DTLS 1.2.
+    static let pskCipherSuite: UInt16 = 0xCCAC
 
     /// Control channel: TLS over TCP, PSK-authenticated with `passcode`.
     /// Used identically by the listener (host) and the connection (remote).
@@ -61,8 +62,14 @@ enum GlideSecurity {
         let tlsOptions = NWProtocolTLS.Options()
         let sec = tlsOptions.securityProtocolOptions
 
-        // Derive a stable 256-bit key from the pairing code.
-        let keyData = Data(SHA256.hash(data: Data(passcode.utf8)))
+        // Derive a domain-separated 256-bit key from the pairing code.
+        let key = HKDF<SHA256>.deriveKey(
+            inputKeyMaterial: SymmetricKey(data: Data(passcode.utf8)),
+            salt: Data("com.d4mr.glide.psk.v2".utf8),
+            info: Data(identity.utf8),
+            outputByteCount: 32
+        )
+        let keyData = key.withUnsafeBytes { Data($0) }
         let idData = Data(identity.utf8)
 
         sec_protocol_options_add_pre_shared_key(sec,

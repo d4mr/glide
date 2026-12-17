@@ -38,8 +38,6 @@ final class TouchpadClient: ObservableObject {
     @Published private(set) var connection: Connection = .disconnected
     /// True while the browser is scanning so the UI can show a spinner.
     @Published private(set) var isScanning = false
-    /// True once moves are flowing over UDP rather than the TCP fallback.
-    @Published private(set) var motionOverUDP = false
     /// Set when discovery can't run, most often because Local Network access
     /// is off for Glide in Settings.
     @Published private(set) var browseProblem: String?
@@ -48,6 +46,10 @@ final class TouchpadClient: ObservableObject {
     private var control: NWConnection?
     private var motion: NWConnection?
     private var motionReady = false
+    /// Session id and count of early motion datagrams prefixed with `.bind`,
+    /// so losing the standalone bind datagram on Wi-Fi doesn't stall UDP.
+    private var bindSession: UInt8 = 0
+    private var bindPrefixesRemaining = 0
     private var decoder = GlideFrameDecoder()
     private var moveQuantizer = MotionQuantizer()
     private var scrollQuantizer = MotionQuantizer()
@@ -69,6 +71,11 @@ final class TouchpadClient: ObservableObject {
     /// The last pairing code that connected successfully, pre-filled next time.
     var rememberedPasscode: String {
         UserDefaults.standard.string(forKey: passcodeKey) ?? ""
+    }
+    /// The remembered code only when pairing with the same Mac, so tapping a
+    /// different Mac starts with a blank field.
+    func rememberedPasscode(for host: GlideHost) -> String {
+        host.name == rememberedHost ? rememberedPasscode : ""
     }
     private var rememberedHost: String? {
         UserDefaults.standard.string(forKey: hostKey)
@@ -229,7 +236,9 @@ final class TouchpadClient: ObservableObject {
         control?.cancel(); control = nil
         motion?.cancel(); motion = nil
         motionReady = false
-        motionOverUDP = false
+        bindSession = 0
+        bindPrefixesRemaining = 0
+        pendingMotion.removeAll(keepingCapacity: true)
         decoder = GlideFrameDecoder()
         moveQuantizer.reset()
         scrollQuantizer.reset()
@@ -331,11 +340,12 @@ final class TouchpadClient: ObservableObject {
                 switch state {
                 case .ready:
                     conn.send(content: GlideMessage.bind(session: session).wire, completion: .idempotent)
+                    self.bindSession = session
+                    self.bindPrefixesRemaining = 5
                     self.motionReady = true
-                    self.motionOverUDP = true
                 case .failed, .cancelled:
                     self.motionReady = false
-                    self.motionOverUDP = false
+                    self.bindPrefixesRemaining = 0
                 default:
                     break
                 }
@@ -354,18 +364,12 @@ final class TouchpadClient: ObservableObject {
         case let .move(dx, dy, t):
             guard let (x, y) = moveQuantizer.quantize(dx: dx, dy: dy) else { return }
             sendMotion(.move(dx: x, dy: y, t: t))
-        case let .scroll(dx, dy, _) where dx == 0 && dy == 0:
-            // Fingers landing or lifting: mirrored like a button, so the
-            // Mac always learns the gesture ended.
-            flushMotion()
-            if motionReady { motion?.send(content: message.wire, completion: .idempotent) }
-            control?.send(content: message.wire, completion: .idempotent)
         case let .scroll(dx, dy, t):
             guard let (x, y) = scrollQuantizer.quantize(dx: dx, dy: dy) else { return }
             sendMotion(.scroll(dx: x, dy: y, t: t))
-        case .mouseDown, .mouseUp:
+        case .touchDown, .scrollEnd, .mouseDown, .mouseUp:
             flushMotion()
-            // Mirrored: UDP keeps it in step with the moves around it, TCP
+            // Mirrored: UDP keeps it in step with the motion around it, TCP
             // guarantees it lands. The host ignores the second copy.
             if motionReady { motion?.send(content: message.wire, completion: .idempotent) }
             control?.send(content: message.wire, completion: .idempotent)
@@ -394,8 +398,19 @@ final class TouchpadClient: ObservableObject {
     /// touch frame.
     func flushMotion() {
         guard !pendingMotion.isEmpty else { return }
-        let connection = motionReady ? motion : control
-        connection?.send(content: pendingMotion, completion: .idempotent)
+        if motionReady {
+            if bindPrefixesRemaining > 0 {
+                bindPrefixesRemaining -= 1
+                var packet = Data(capacity: 2 + pendingMotion.count)
+                GlideMessage.bind(session: bindSession).encode(into: &packet)
+                packet.append(pendingMotion)
+                motion?.send(content: packet, completion: .idempotent)
+            } else {
+                motion?.send(content: pendingMotion, completion: .idempotent)
+            }
+        } else {
+            control?.send(content: pendingMotion, completion: .idempotent)
+        }
         pendingMotion.removeAll(keepingCapacity: true)
     }
 }

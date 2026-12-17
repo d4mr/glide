@@ -163,10 +163,11 @@ Tools/       release.sh            macOS release script
 
 ## Privacy & security
 
-- **Encrypted and paired.** Both channels use a pre-shared key derived from
-  the 6-digit code shown on the Mac (`TLS_PSK_WITH_AES_128_GCM_SHA256`). A
-  device without the code fails the handshake. Changing the code disconnects
-  everyone.
+- **Encrypted and paired.** Both channels use a pre-shared key derived (HKDF)
+  from the 6-digit code shown on the Mac, with an ephemeral key exchange on
+  top (`TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256`), so recorded traffic
+  can't be decrypted later even with the code. A device without the code
+  fails the handshake. Changing the code disconnects everyone.
 - **Local only.** Glide talks only to devices on your local network and sends
   nothing to the internet.
 - **Not sandboxed (Mac).** Synthesizing system-wide input is incompatible with

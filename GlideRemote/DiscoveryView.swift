@@ -3,7 +3,7 @@
 //  Glide (iOS remote)
 //
 //  The pairing screen. Hosts appear automatically over Bonjour — the user
-//  just taps the Mac they want. No codes, no IP addresses, no setup.
+//  taps the Mac they want and enters the 6-digit pairing code shown on it.
 //
 
 import SwiftUI
@@ -23,7 +23,7 @@ struct DiscoveryView: View {
         .padding(.horizontal, 22)
         .onAppear { client.startBrowsing() }
         .sheet(item: $pairingHost) { host in
-            PairingSheet(host: host)
+            PairingSheet(host: host, initialCode: client.rememberedPasscode(for: host))
                 .environmentObject(client)
                 .presentationDetents([.height(360)])
                 .presentationBackground(Glide.background)
@@ -181,8 +181,13 @@ private struct PairingSheet: View {
     @EnvironmentObject private var client: TouchpadClient
     let host: GlideHost
 
-    @State private var code = ""
+    @State private var code: String
     @FocusState private var focused: Bool
+
+    init(host: GlideHost, initialCode: String) {
+        self.host = host
+        _code = State(initialValue: initialCode)
+    }
 
     private var connecting: Bool {
         if case .connecting = client.connection { return true }
@@ -261,9 +266,9 @@ private struct PairingSheet: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, 24)
-        .onAppear {
-            code = client.rememberedPasscode
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { focused = true }
+        .task {
+            try? await Task.sleep(for: .milliseconds(350))
+            if !connecting { focused = true }
         }
     }
 

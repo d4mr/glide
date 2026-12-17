@@ -221,25 +221,32 @@ struct HostPanel: View {
             speedRow(title: "Pointer acceleration", value: $server.sensitivity, range: 1...4)
             speedRow(title: "Scroll speed", value: $server.scrollSpeed, range: 0.3...3.0)
 
-            Toggle(isOn: $server.naturalScrolling) {
+            toggleRow($server.naturalScrolling) {
                 Text("Natural scrolling").font(.callout)
             }
-            .toggleStyle(.switch)
 
-            Toggle(isOn: $server.smoothing) {
+            toggleRow($server.smoothing) {
                 VStack(alignment: .leading, spacing: 1) {
                     Text("Motion smoothing").font(.callout)
                     Text("Evens out choppy Wi-Fi, adds a little delay")
                         .font(.caption2).foregroundStyle(.secondary)
                 }
             }
-            .toggleStyle(.switch)
 
-            Toggle(isOn: Binding(get: { server.launchAtLogin },
-                                 set: { server.setLaunchAtLogin($0) })) {
+            toggleRow(Binding(get: { server.launchAtLogin }, set: { server.setLaunchAtLogin($0) })) {
                 Text("Open at login").font(.callout)
             }
-            .toggleStyle(.switch)
+        }
+    }
+
+    /// Label on the left, switch flush right, like System Settings.
+    private func toggleRow<Label: View>(_ isOn: Binding<Bool>,
+                                        @ViewBuilder label: () -> Label) -> some View {
+        HStack(spacing: 12) {
+            label().frame(maxWidth: .infinity, alignment: .leading)
+            Toggle("", isOn: isOn)
+                .toggleStyle(.switch)
+                .labelsHidden()
         }
     }
 

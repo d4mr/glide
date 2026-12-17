@@ -16,13 +16,20 @@ final class MotionEngine: @unchecked Sendable {
 
     let queue = DispatchQueue(label: "glide.input", qos: .userInteractive)
 
-    /// Called on the queue when a phone says hello on its control channel.
-    var onHello: ((_ session: UInt8, _ name: String) -> Void)?
+    /// Called on `queue` when a phone says hello on its control channel.
+    private var helloHandler: (@Sendable (_ session: UInt8, _ name: String) -> Void)?
+
+    func setOnHello(_ handler: @escaping @Sendable (_ session: UInt8, _ name: String) -> Void) {
+        queue.async { self.helloHandler = handler }
+    }
 
     private let injector = EventInjector()
     private let playout = MotionPlayout()
     private var acceleration: [UInt8: PointerAcceleration] = [:]
     private var scrollAcceleration: [UInt8: PointerAcceleration] = [:]
+    /// Which phone currently holds each mouse button, so a disconnect mid-drag
+    /// releases only that phone's button without disturbing another phone.
+    private var buttonOwner: [GlideButton: UInt8] = [:]
     /// Accelerated moves from the datagram being decoded, posted as one
     /// event when it's done (smoothing off): one WindowServer round trip
     /// per packet instead of one per touch sample.
@@ -37,9 +44,9 @@ final class MotionEngine: @unchecked Sendable {
     /// Jitter buffer on: smoother under clumpy Wi-Fi, but ~10 ms later.
     /// Off: every sample is applied the moment it arrives.
     private var smoothing = false
-    /// Off-mode bookkeeping: the last sample time per phone and kind, for
-    /// velocity (unwrapped from the 16-bit stamps).
-    private var lastStamp: [UInt8: [MotionKind: UInt16]] = [:]
+    /// Off-mode bookkeeping: the last sample time (and arrival) per phone and
+    /// kind, for velocity.
+    private var lastStamp: [UInt8: [MotionKind: (stamp: UInt16, arrival: Double)]] = [:]
 
     func configure(sensitivity: Double, scrollSpeed: Double, naturalScrolling: Bool, smoothing: Bool) {
         queue.async {
@@ -67,7 +74,7 @@ final class MotionEngine: @unchecked Sendable {
         while let message = decoder.next() {
             if case let .hello(name, _) = message {
                 greeted.insert(session)
-                onHello?(session, name)
+                helloHandler?(session, name)
             } else if greeted.contains(session) {
                 handle(message, from: session, arrival: arrival, newestInPacket: true)
             }
@@ -78,13 +85,14 @@ final class MotionEngine: @unchecked Sendable {
 
     /// One datagram from a bound motion (UDP) channel.
     func ingestMotion(_ data: Data, session: UInt8) {
+        guard greeted.contains(session) else { return }
         let arrival = Self.now()
         var decoder = GlideFrameDecoder()
         decoder.append(data)
         var messages: [GlideMessage] = []
         while let message = decoder.next() {
             switch message {
-            case .move, .scroll, .mouseDown, .mouseUp:
+            case .move, .scroll, .touchDown, .scrollEnd, .mouseDown, .mouseUp:
                 messages.append(message)
             default:
                 break   // anything else must come over the reliable channel
@@ -102,8 +110,12 @@ final class MotionEngine: @unchecked Sendable {
             self.playout.remove(source: session)
             self.acceleration[session] = nil
             self.scrollAcceleration[session] = nil
-            self.lastBoundary[session] = nil
+            self.lastScrollEnd[session] = nil
             if self.scrollOwner == session { self.endScrolling() }
+            for (button, owner) in self.buttonOwner where owner == session {
+                self.buttonOwner[button] = nil
+                self.injector.releaseButton(button)
+            }
             self.decoders[session] = nil
             self.lastStamp[session] = nil
             self.greeted.remove(session)
@@ -125,7 +137,7 @@ final class MotionEngine: @unchecked Sendable {
             guard smoothing else {
                 playout.observe(source: session, stamp: t, arrival: arrival, recordClock: newestInPacket)
                 logStatsIfDue(arrival)
-                let span = immediateSpan(session, .move, t)
+                let span = immediateSpan(session, .move, t, arrival: arrival)
                 let g = accel.gain(dx: Double(dx), dy: Double(dy), span: span)
                 let p = pendingMove ?? (0, 0)
                 pendingMove = (p.dx + Double(dx) * g, p.dy + Double(dy) * g)
@@ -134,20 +146,22 @@ final class MotionEngine: @unchecked Sendable {
             playout.push(source: session, kind: .move, dx: Double(dx), dy: Double(dy),
                          stamp: t, arrival: arrival, recordClock: newestInPacket) { accel.gain(dx: $0, dy: $1, span: $2) }
             startTicking()
-        case let .scroll(dx, dy, t) where dx == 0 && dy == 0:
-            // An empty scroll marks fingers landing on or leaving the glass.
-            // It comes on both channels; the second copy is ignored.
+        case .touchDown:
+            stopCoasting()
+        case let .scrollEnd(t):
+            // Fingers left the glass. Arrives on both channels; ignore the
+            // second copy.
             flushMove()
             emit(playout.flush(source: session), flushed: true)
-            if let last = lastBoundary[session], last.stamp == t, arrival - last.arrival < 1 { return }
-            lastBoundary[session] = (t, arrival)
-            scrollBoundary(session, t)
+            if let last = lastScrollEnd[session], last.stamp == t, arrival - last.arrival < 1 { return }
+            lastScrollEnd[session] = (t, arrival)
+            endScrollGesture(session, t)
         case let .scroll(dx, dy, t):
             // A straggler from before the fingers lifted: sampled earlier than
-            // the marker and arriving just after it. (Judged by arrival too:
-            // the 16-bit finger clock wraps every 16 s.)
-            if let b = lastBoundary[session], arrival - b.arrival < 0.25,
-               GlideClock.delta(from: b.stamp, to: t) < 0 {
+            // the lift marker and arriving just after it. (Judged by arrival
+            // too: the 16-bit finger clock wraps every 16 s.)
+            if let end = lastScrollEnd[session], arrival - end.arrival < 0.25,
+               GlideClock.delta(from: end.stamp, to: t) < 0 {
                 return
             }
             flushMove()
@@ -157,7 +171,7 @@ final class MotionEngine: @unchecked Sendable {
                 scrollAcceleration[session] = a; return a
             }()
             guard smoothing else {
-                let span = immediateSpan(session, .scroll, t)
+                let span = immediateSpan(session, .scroll, t, arrival: arrival)
                 let g = accel.gain(dx: Double(dx), dy: Double(dy), span: span)
                 scrollSample(session, dx: Double(dx) * g, dy: Double(dy) * g, span: span, stamp: t)
                 return
@@ -167,7 +181,7 @@ final class MotionEngine: @unchecked Sendable {
             playout.push(source: session, kind: .scroll, dx: Double(dx), dy: Double(dy),
                          stamp: t, arrival: arrival, recordClock: newestInPacket) { accel.gain(dx: $0, dy: $1, span: $2) }
             startTicking()
-        case .ping, .bind, .hello, .welcome:
+        case .bind, .hello, .welcome:
             break
         default:
             // A discrete event: finish this phone's pending motion first, so a
@@ -175,6 +189,11 @@ final class MotionEngine: @unchecked Sendable {
             flushMove()
             stopCoasting()
             emit(playout.flush(source: session), flushed: true)
+            switch message {
+            case let .mouseDown(button): if buttonOwner[button] == nil { buttonOwner[button] = session }
+            case let .mouseUp(button):   buttonOwner[button] = nil
+            default: break
+            }
             injector.apply(message)
         }
     }
@@ -197,7 +216,7 @@ final class MotionEngine: @unchecked Sendable {
     private var scrollVelocity = (x: 0.0, y: 0.0)       // accelerated px/s
     private var scrollStamp: [UInt8: UInt16] = [:]       // last sample's finger time
     private var lastScrollArrival = 0.0
-    private var lastBoundary: [UInt8: (stamp: UInt16, arrival: Double)] = [:]
+    private var lastScrollEnd: [UInt8: (stamp: UInt16, arrival: Double)] = [:]
     private var momentumStarted = false
     private var lastMomentumTick = 0.0
     private var scrollTimer: DispatchSourceTimer?
@@ -207,7 +226,7 @@ final class MotionEngine: @unchecked Sendable {
     private static let maxFlingGap = 0.07         // lift must follow motion this closely
     private static let momentumDecay = 4.6        // per second; higher = shorter coast
     private static let momentumStopSpeed = 10.0   // px/s
-    /// Without a lift marker (phones before 1.2), a pause this long ends it.
+    /// Safety net if a scroll-end marker never arrives (e.g. phone crashed).
     private static let scrollTimeout = 0.15
 
     /// `measured` is false for motion released in a lump by a flush, whose
@@ -237,24 +256,18 @@ final class MotionEngine: @unchecked Sendable {
         injector.scroll(dx: dx, dy: dy, stage: stage)
     }
 
-    private func scrollBoundary(_ session: UInt8, _ t: UInt16) {
-        switch scrollMode {
-        case .idle:
-            break
-        case .coasting:
-            stopCoasting()
-        case .fingers:
-            injector.endScroll()
-            let speed = (scrollVelocity.x * scrollVelocity.x + scrollVelocity.y * scrollVelocity.y).squareRoot()
-            let gap = scrollStamp[session].map { GlideClock.delta(from: $0, to: t) } ?? 1
-            if session == scrollOwner, speed >= Self.minFlingSpeed, gap >= 0, gap < Self.maxFlingGap {
-                scrollMode = .coasting
-                momentumStarted = false
-                lastMomentumTick = Self.now()
-            } else {
-                scrollMode = .idle
-                scrollOwner = nil
-            }
+    private func endScrollGesture(_ session: UInt8, _ t: UInt16) {
+        guard scrollMode == .fingers else { return }
+        injector.endScroll()
+        let speed = (scrollVelocity.x * scrollVelocity.x + scrollVelocity.y * scrollVelocity.y).squareRoot()
+        let gap = scrollStamp[session].map { GlideClock.delta(from: $0, to: t) } ?? 1
+        if session == scrollOwner, speed >= Self.minFlingSpeed, gap >= 0, gap < Self.maxFlingGap {
+            scrollMode = .coasting
+            momentumStarted = false
+            lastMomentumTick = Self.now()
+        } else {
+            scrollMode = .idle
+            scrollOwner = nil
         }
     }
 
@@ -311,20 +324,23 @@ final class MotionEngine: @unchecked Sendable {
     }
 
     /// Finger time since this phone's previous sample of the same kind.
-    private func immediateSpan(_ session: UInt8, _ kind: MotionKind, _ t: UInt16) -> Double {
+    private func immediateSpan(_ session: UInt8, _ kind: MotionKind, _ t: UInt16, arrival: Double) -> Double {
         guard let last = lastStamp[session]?[kind] else {
-            lastStamp[session, default: [:]][kind] = t
+            lastStamp[session, default: [:]][kind] = (t, arrival)
             return MotionPlayout.defaultSpan
         }
-        let gap = GlideClock.delta(from: last, to: t)
-        // An out-of-order datagram mustn't move the clock backwards.
-        if gap > 0 { lastStamp[session, default: [:]][kind] = t }
-        return gap > 0 && gap <= MotionPlayout.maxSpan ? gap : MotionPlayout.defaultSpan
+        let gap = GlideClock.delta(from: last.stamp, to: t)
+        let stale = arrival - last.arrival > 0.25
+        // An out-of-order datagram mustn't move the clock backwards, but after
+        // a pause the 16-bit clock may have wrapped past half its 16.4 s range.
+        if stale || gap > 0 { lastStamp[session, default: [:]][kind] = (t, arrival) }
+        guard !stale, gap > 0, gap <= MotionPlayout.maxSpan else { return MotionPlayout.defaultSpan }
+        return gap
     }
 
 
     /// Current smoothing delay per phone, in milliseconds.
-    func smoothing(_ done: @escaping ([UInt8: Int]) -> Void) {
+    func smoothing(_ done: @escaping @Sendable ([UInt8: Int]) -> Void) {
         queue.async {
             var out: [UInt8: Int] = [:]
             for id in self.greeted {

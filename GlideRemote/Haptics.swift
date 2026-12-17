@@ -7,6 +7,7 @@
 
 import UIKit
 
+@MainActor
 enum Haptics {
     private static let light = UIImpactFeedbackGenerator(style: .light)
     private static let medium = UIImpactFeedbackGenerator(style: .medium)

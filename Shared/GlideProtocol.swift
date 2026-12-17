@@ -43,7 +43,7 @@ import Foundation
 public enum GlideService {
     public static let type = "_glide._tcp"
     public static let domain = "local."
-    public static let protocolVersion: UInt8 = 1
+    public static let protocolVersion: UInt8 = 2
     /// Fixed-point scale for move / scroll deltas (1/16 pt).
     public static let motionScale: Float = 16
 }
@@ -99,16 +99,18 @@ public enum GlideMessage: Sendable, Equatable {
     case move(dx: Float, dy: Float, t: UInt16)
     /// Two-axis scroll in points (1/16 pt precision on the wire), sampled at `t`.
     case scroll(dx: Float, dy: Float, t: UInt16)
+    /// Fingers landed on the glass: stops any coasting scroll immediately.
+    case touchDown
+    /// Scroll fingers left the glass at `t`: ends the scroll gesture and
+    /// coasts if it was a fling.
+    case scrollEnd(t: UInt16)
     case mouseDown(GlideButton)
     case mouseUp(GlideButton)
     case click(GlideButton)
-    case doubleClick
     /// A special key plus active modifiers.
     case key(GlideSpecialKey, GlideModifiers)
     /// A media / system key (play-pause, volume, …).
     case media(GlideMediaKey)
-    /// Keep-alive.
-    case ping
     /// Remote → host, first datagram on the motion channel: ties it to the
     /// control session the host assigned in `welcome`.
     case bind(session: UInt8)
@@ -123,23 +125,15 @@ public enum GlideMessage: Sendable, Equatable {
     /// to bind it to.
     case welcome(name: String, session: UInt8, motionPort: UInt16)
 
-    /// True for messages that should ride the unreliable motion channel.
-    public var isMotion: Bool {
-        switch self {
-        case .move, .scroll: return true
-        default: return false
-        }
-    }
-
     // MARK: Tags
 
     fileprivate enum Tag: UInt8 {
         // Fixed size (< 0x80).
-        case move = 0x01, scroll = 0x02
+        case move = 0x01, scroll = 0x02, touchDown = 0x03, scrollEnd = 0x04
         case downLeft = 0x10, downRight = 0x11, upLeft = 0x12, upRight = 0x13
-        case clickLeft = 0x14, clickRight = 0x15, doubleClick = 0x16
+        case clickLeft = 0x14, clickRight = 0x15
         case key = 0x20, media = 0x21
-        case ping = 0x30, bind = 0x31
+        case bind = 0x31
         // Variable size (≥ 0x80): tag, u8 payload length, payload.
         case text = 0x80, shortcut = 0x81, hello = 0x82, welcome = 0x83
 
@@ -147,10 +141,10 @@ public enum GlideMessage: Sendable, Equatable {
         var fixedSize: Int? {
             switch self {
             case .move, .scroll: return 7
-            case .downLeft, .downRight, .upLeft, .upRight,
-                 .clickLeft, .clickRight, .doubleClick, .ping: return 1
+            case .touchDown, .downLeft, .downRight, .upLeft, .upRight,
+                 .clickLeft, .clickRight: return 1
             case .media, .bind: return 2
-            case .key: return 3
+            case .scrollEnd, .key: return 3
             case .text, .shortcut, .hello, .welcome: return nil
             }
         }
@@ -171,20 +165,20 @@ public extension GlideMessage {
             data.append(Tag.move.rawValue); data.appendFixed(dx); data.appendFixed(dy); data.appendU16(t)
         case let .scroll(dx, dy, t):
             data.append(Tag.scroll.rawValue); data.appendFixed(dx); data.appendFixed(dy); data.appendU16(t)
+        case .touchDown:
+            data.append(Tag.touchDown.rawValue)
+        case let .scrollEnd(t):
+            data.append(Tag.scrollEnd.rawValue); data.appendU16(t)
         case let .mouseDown(b):
             data.append((b == .left ? Tag.downLeft : Tag.downRight).rawValue)
         case let .mouseUp(b):
             data.append((b == .left ? Tag.upLeft : Tag.upRight).rawValue)
         case let .click(b):
             data.append((b == .left ? Tag.clickLeft : Tag.clickRight).rawValue)
-        case .doubleClick:
-            data.append(Tag.doubleClick.rawValue)
         case let .key(key, mods):
             data.append(Tag.key.rawValue); data.append(key.rawValue); data.append(mods.rawValue)
         case let .media(key):
             data.append(Tag.media.rawValue); data.append(key.rawValue)
-        case .ping:
-            data.append(Tag.ping.rawValue)
         case let .bind(session):
             data.append(Tag.bind.rawValue); data.append(session)
         case let .text(string):
@@ -201,7 +195,7 @@ public extension GlideMessage {
 
     /// The message's wire bytes.
     var wire: Data {
-        var data = Data(capacity: 5)
+        var data = Data(capacity: 7)
         encode(into: &data)
         return data
     }
@@ -229,10 +223,15 @@ public extension GlideMessage {
 /// from one queue.
 public struct GlideFrameDecoder {
     private var buffer = Data()
+    private var offset = 0
 
     public init() {}
 
     public mutating func append(_ chunk: Data) {
+        if offset == buffer.count {
+            buffer.removeAll(keepingCapacity: true)
+            offset = 0
+        }
         buffer.append(chunk)
     }
 
@@ -240,53 +239,72 @@ public struct GlideFrameDecoder {
     /// Unknown variable-size messages are skipped; an unknown fixed-size tag
     /// can't be measured, so the buffer is dropped to resync.
     public mutating func next() -> GlideMessage? {
-        while let first = buffer.first {
-            let start = buffer.startIndex
-            guard let tag = GlideMessage.Tag(rawValue: first) else {
-                if GlideMessage.isVariable(first) {
-                    guard buffer.count >= 2 else { return nil }
-                    let total = 2 + Int(buffer[start + 1])
-                    guard buffer.count >= total else { return nil }
-                    buffer.removeSubrange(start..<(start + total))
-                    continue
+        defer {
+            if offset == buffer.count {
+                buffer.removeAll(keepingCapacity: true)
+                offset = 0
+            } else if offset >= 4096 {
+                buffer = Data(buffer.dropFirst(offset))
+                offset = 0
+            }
+        }
+        while offset < buffer.count {
+            let step: (message: GlideMessage?, consumed: Int, resync: Bool) = buffer.withUnsafeBytes { raw in
+                let available = raw.count - offset
+                let first = raw[offset]
+                guard let tag = GlideMessage.Tag(rawValue: first) else {
+                    if GlideMessage.isVariable(first) {
+                        guard available >= 2 else { return (nil, 0, false) }
+                        let total = 2 + Int(raw[offset + 1])
+                        guard available >= total else { return (nil, 0, false) }
+                        return (nil, total, false)
+                    }
+                    return (nil, 0, true)
                 }
-                buffer.removeAll()
+
+                let total: Int
+                let payloadStart: Int
+                if let fixed = tag.fixedSize {
+                    total = fixed
+                    payloadStart = offset + 1
+                } else {
+                    guard available >= 2 else { return (nil, 0, false) }
+                    total = 2 + Int(raw[offset + 1])
+                    payloadStart = offset + 2
+                }
+                guard available >= total else { return (nil, 0, false) }
+
+                let payload = UnsafeRawBufferPointer(rebasing: raw[payloadStart..<(offset + total)])
+                return (GlideMessage.decode(tag, payload), total, false)
+            }
+
+            if step.resync {
+                buffer.removeAll(keepingCapacity: true)
+                offset = 0
                 return nil
             }
-
-            let total: Int
-            if let fixed = tag.fixedSize {
-                total = fixed
-            } else {
-                guard buffer.count >= 2 else { return nil }
-                total = 2 + Int(buffer[start + 1])
-            }
-            guard buffer.count >= total else { return nil }
-
-            let payload = buffer[(start + (tag.fixedSize == nil ? 2 : 1))..<(start + total)]
-            let message = GlideMessage.decode(tag, Data(payload))
-            buffer.removeSubrange(start..<(start + total))
-            if let message { return message }
+            guard step.consumed > 0 else { return nil }
+            offset += step.consumed
+            if let message = step.message { return message }
         }
         return nil
     }
 }
 
 private extension GlideMessage {
-    static func decode(_ tag: Tag, _ p: Data) -> GlideMessage? {
-        let b = [UInt8](p)
+    static func decode(_ tag: Tag, _ b: UnsafeRawBufferPointer) -> GlideMessage? {
         switch tag {
-        case .move:        return .move(dx: fixed(b[0], b[1]), dy: fixed(b[2], b[3]), t: UInt16(b[4]) << 8 | UInt16(b[5]))
-        case .scroll:      return .scroll(dx: fixed(b[0], b[1]), dy: fixed(b[2], b[3]), t: UInt16(b[4]) << 8 | UInt16(b[5]))
-        case .downLeft:    return .mouseDown(.left)
-        case .downRight:   return .mouseDown(.right)
-        case .upLeft:      return .mouseUp(.left)
-        case .upRight:     return .mouseUp(.right)
-        case .clickLeft:   return .click(.left)
-        case .clickRight:  return .click(.right)
-        case .doubleClick: return .doubleClick
-        case .ping:        return .ping
-        case .bind:        return .bind(session: b[0])
+        case .move:       return .move(dx: fixed(b[0], b[1]), dy: fixed(b[2], b[3]), t: UInt16(b[4]) << 8 | UInt16(b[5]))
+        case .scroll:     return .scroll(dx: fixed(b[0], b[1]), dy: fixed(b[2], b[3]), t: UInt16(b[4]) << 8 | UInt16(b[5]))
+        case .touchDown:  return .touchDown
+        case .scrollEnd:  return .scrollEnd(t: UInt16(b[0]) << 8 | UInt16(b[1]))
+        case .downLeft:   return .mouseDown(.left)
+        case .downRight:  return .mouseDown(.right)
+        case .upLeft:     return .mouseUp(.left)
+        case .upRight:    return .mouseUp(.right)
+        case .clickLeft:  return .click(.left)
+        case .clickRight: return .click(.right)
+        case .bind:       return .bind(session: b[0])
         case .media:
             return GlideMediaKey(rawValue: b[0]).map { .media($0) }
         case .key:

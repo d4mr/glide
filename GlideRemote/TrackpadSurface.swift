@@ -78,6 +78,9 @@ final class TouchpadUIView: UIView {
     /// single-finger movement for the rest of it so that lifting one finger
     /// slightly before the other can't jump the cursor.
     private var engagedMultiFinger = false
+    /// True once this gesture has emitted at least one scroll delta, so
+    /// lift-off sends `.scrollEnd` only when a scroll actually started.
+    private var didSendScroll = false
 
     /// Three-finger swipe: fires once per gesture as soon as the fingers have
     /// travelled far enough, so it feels as quick as the real thing.
@@ -133,12 +136,13 @@ final class TouchpadUIView: UIView {
             maxTouchCount = 0
             totalMovement = 0
             engagedMultiFinger = false
+            didSendScroll = false
             engagedThreeFinger = false
             swipeFired = false
             slop = .zero
             brokeAway = false
             // Fingers on the glass: the Mac stops any coasting scroll.
-            send?(.scroll(dx: 0, dy: 0, t: stamp(event)))
+            send?(.touchDown)
 
             // Tap-and-a-half: a fresh single touch right after a tap.
             dragArmed = active.count == 1 && now() - lastTapEndTime < tapDragWindow
@@ -151,6 +155,10 @@ final class TouchpadUIView: UIView {
         if active.count >= 3 && !engagedThreeFinger {
             engagedThreeFinger = true
             swipeTravel = .zero
+            if didSendScroll {
+                didSendScroll = false
+                send?(.scrollEnd(t: stamp(event)))
+            }
         }
         maxTouchCount = max(maxTouchCount, active.count)
         lastSingle = active.first?.location(in: self) ?? .zero
@@ -192,6 +200,7 @@ final class TouchpadUIView: UIView {
             lastCentroid = c
             totalMovement += abs(dx) + abs(dy)
             if dx != 0 || dy != 0 {
+                didSendScroll = true
                 send?(.scroll(dx: Float(dx), dy: Float(dy), t: stamp(event)))
             }
         } else if !engagedMultiFinger {
@@ -260,9 +269,11 @@ final class TouchpadUIView: UIView {
                 lastTapEndTime = now()   // arm the tap-and-a-half window
             }
         }
-        // Fingers off the glass: the Mac ends the scroll and coasts if it
-        // was a fling.
-        send?(.scroll(dx: 0, dy: 0, t: stamp(event)))
+        if didSendScroll {
+            // Fingers off the glass: the Mac ends the scroll and coasts if it
+            // was a fling.
+            send?(.scrollEnd(t: stamp(event)))
+        }
         endGesture()
     }
 
@@ -273,6 +284,7 @@ final class TouchpadUIView: UIView {
         dragArmed = false
         maxTouchCount = 0
         engagedMultiFinger = false
+        didSendScroll = false
         engagedThreeFinger = false
     }
 
@@ -281,7 +293,9 @@ final class TouchpadUIView: UIView {
             send?(.mouseUp(.left))
             isDragging = false
         }
-        send?(.scroll(dx: 0, dy: 0, t: stamp(event)))
+        if didSendScroll {
+            send?(.scrollEnd(t: stamp(event)))
+        }
         endGesture()
     }
 
@@ -302,5 +316,8 @@ final class TouchpadUIView: UIView {
         frameLink = nil
     }
 
-    deinit { frameLink?.invalidate() }
+    override func willMove(toWindow newWindow: UIWindow?) {
+        super.willMove(toWindow: newWindow)
+        if newWindow == nil { stopFrameLink() }
+    }
 }

@@ -55,6 +55,7 @@ final class MotionPlayout {
     /// Per-phone clock mapping and pending motion.
     private final class Source {
         var lastStamp: UInt16?
+        var lastArrival = -Double.infinity
         var senderTime = 0.0              // unwrapped sample clock, seconds
         var lastSampleTime: [MotionKind: Double] = [:]
         var samples: [(arrival: Double, offset: Double)] = []
@@ -112,12 +113,7 @@ final class MotionPlayout {
               gain: (_ dx: Double, _ dy: Double, _ span: Double) -> Double = { _, _, _ in 1 }) -> Double {
         let source = sources[id] ?? { let s = Source(); sources[id] = s; return s }()
 
-        // Unwrap the 16-bit clock.
-        if let last = source.lastStamp {
-            source.senderTime += GlideClock.delta(from: last, to: stamp)
-        }
-        source.lastStamp = stamp
-        let sampleTime = source.senderTime
+        let sampleTime = unwrap(source, stamp: stamp, arrival: arrival)
 
         // How long the finger took to make this delta.
         var span = Self.defaultSpan
@@ -162,12 +158,29 @@ final class MotionPlayout {
     /// not delayed by the network, and would read as jitter.
     func observe(source id: UInt8, stamp: UInt16, arrival: Double, recordClock: Bool = true) {
         let source = sources[id] ?? { let s = Source(); sources[id] = s; return s }()
+        let sampleTime = unwrap(source, stamp: stamp, arrival: arrival)
+        source.packets += 1
+        if recordClock { updateClock(source, sampleTime: sampleTime, arrival: arrival) }
+    }
+
+    /// Unwraps the 16-bit sender clock. After a pause longer than the clock
+    /// window, the old samples are expired and the 16.4 s clock may have
+    /// wrapped past half its range, so reset the clock mapping cleanly while
+    /// keeping the learned margin and span.
+    private func unwrap(_ source: Source, stamp: UInt16, arrival: Double) -> Double {
+        if arrival - source.lastArrival > Self.window {
+            source.lastStamp = nil
+            source.lastSampleTime.removeAll()
+            source.samples.removeAll()
+            source.minOffset = .infinity
+            source.lastEstimate = -Double.infinity
+        }
+        source.lastArrival = arrival
         if let last = source.lastStamp {
             source.senderTime += GlideClock.delta(from: last, to: stamp)
         }
         source.lastStamp = stamp
-        source.packets += 1
-        if recordClock { updateClock(source, sampleTime: source.senderTime, arrival: arrival) }
+        return source.senderTime
     }
 
     private func updateClock(_ source: Source, sampleTime: Double, arrival: Double) {

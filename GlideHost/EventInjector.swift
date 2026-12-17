@@ -67,12 +67,11 @@ final class EventInjector: @unchecked Sendable {
         case let .mouseDown(button):  mouseDown(button)
         case let .mouseUp(button):    mouseUp(button)
         case let .click(button):      click(button)
-        case .doubleClick:            doubleClick()
         case let .text(string):       typeText(string)
         case let .key(key, mods):     press(key, modifiers: mods)
         case let .media(key):         press(media: key)
         case let .shortcut(character, mods): press(character: character, modifiers: mods)
-        case .hello, .welcome, .ping, .bind: break
+        case .touchDown, .scrollEnd, .hello, .welcome, .bind: break
         }
     }
 
@@ -259,6 +258,32 @@ final class EventInjector: @unchecked Sendable {
         postButton(pending.button, down: true, at: pending.at, clickCount: clickCount)
     }
 
+    /// Releases one button if it is currently held (e.g. a phone disconnected
+    /// mid-drag). A press still waiting in `pendingDown` was never posted to
+    /// the system, so it is dropped without a stray mouse-up.
+    func releaseButton(_ button: GlideButton) {
+        if button == .left {
+            guard leftButtonDown else { return }
+            leftButtonDown = false
+            if pendingDown?.button == .left {
+                pendingDown = nil
+                heldClickCount = 1
+                return
+            }
+            postButton(.left, down: false, clickCount: heldClickCount)
+            heldClickCount = 1
+        } else {
+            guard rightButtonDown else { return }
+            rightButtonDown = false
+            if pendingDown?.button == .right {
+                pendingDown = nil
+                heldClickCount = 1
+                return
+            }
+            postButton(.right, down: false, clickCount: 1)
+        }
+    }
+
     private func mouseUp(_ button: GlideButton) {
         if button == .left {
             guard leftButtonDown else { return }
@@ -298,16 +323,6 @@ final class EventInjector: @unchecked Sendable {
         postButton(button, down: true, at: at, clickCount: count)
         postButton(button, down: false, at: at, clickCount: count)
         noteClick(button, at: at, count: count)
-    }
-
-    private func doubleClick() {
-        // First click.
-        postButton(.left, down: true, clickCount: 1)
-        postButton(.left, down: false, clickCount: 1)
-        // Second click carries clickState 2 so apps register a double-click.
-        postButton(.left, down: true, clickCount: 2)
-        postButton(.left, down: false, clickCount: 2)
-        noteClick(.left, at: pointerLocation(), count: 2)
     }
 
     // MARK: - Keyboard

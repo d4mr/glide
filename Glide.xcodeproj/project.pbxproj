@@ -9,6 +9,11 @@
 /* Begin PBXFileReference section */
 		BB0000000000000000000011 /* Glide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Glide.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC0000000000000000000011 /* Glide.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Glide.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		FF0000000000000000000011 /* GlideTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GlideTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		FF0000000000000000000021 /* GlideProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/GlideProtocol.swift; sourceTree = SOURCE_ROOT; };
+		FF0000000000000000000022 /* MotionPlayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlideHost/MotionPlayout.swift; sourceTree = SOURCE_ROOT; };
+		FF0000000000000000000023 /* TrackpadAcceleration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlideHost/TrackpadAcceleration.swift; sourceTree = SOURCE_ROOT; };
+		FF0000000000000000000024 /* GlideSecurity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/GlideSecurity.swift; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -32,10 +37,15 @@
 		BB0000000000000000000012 /* GlideHost */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (BB0000000000000000000013 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = GlideHost; sourceTree = "<group>"; };
 		CC0000000000000000000012 /* GlideRemote */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (CC0000000000000000000013 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = GlideRemote; sourceTree = "<group>"; };
 		DD000000000000000000000A /* Shared */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = Shared; sourceTree = "<group>"; };
+		FF0000000000000000000012 /* GlideTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = GlideTests; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXBuildFile section */
 		EE0000000000000000000001 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = EE0000000000000000000003 /* Sparkle */; };
+		FF0000000000000000000031 /* GlideProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000021 /* GlideProtocol.swift */; };
+		FF0000000000000000000032 /* MotionPlayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000022 /* MotionPlayout.swift */; };
+		FF0000000000000000000033 /* TrackpadAcceleration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000023 /* TrackpadAcceleration.swift */; };
+		FF0000000000000000000034 /* GlideSecurity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000024 /* GlideSecurity.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -54,6 +64,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FF000000000000000000000F /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -63,6 +80,7 @@
 				DD000000000000000000000A /* Shared */,
 				BB0000000000000000000012 /* GlideHost */,
 				CC0000000000000000000012 /* GlideRemote */,
+				FF0000000000000000000012 /* GlideTests */,
 				AA000000000000000000000C /* Products */,
 			);
 			sourceTree = "<group>";
@@ -72,6 +90,7 @@
 			children = (
 				BB0000000000000000000011 /* Glide.app */,
 				CC0000000000000000000011 /* Glide.app */,
+				FF0000000000000000000011 /* GlideTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -124,6 +143,25 @@
 			productReference = CC0000000000000000000011 /* Glide.app */;
 			productType = "com.apple.product-type.application";
 		};
+		FF000000000000000000000A /* GlideTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = FF000000000000000000000B /* Build configuration list for PBXNativeTarget "GlideTests" */;
+			buildPhases = (
+				FF000000000000000000000E /* Sources */,
+				FF000000000000000000000F /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				FF0000000000000000000012 /* GlideTests */,
+			);
+			name = GlideTests;
+			productName = GlideTests;
+			productReference = FF0000000000000000000011 /* GlideTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -138,6 +176,9 @@
 						CreatedOnToolsVersion = 26.5;
 					};
 					CC000000000000000000000A = {
+						CreatedOnToolsVersion = 26.5;
+					};
+					FF000000000000000000000A = {
 						CreatedOnToolsVersion = 26.5;
 					};
 				};
@@ -161,6 +202,7 @@
 			targets = (
 				BB000000000000000000000A /* GlideHost */,
 				CC000000000000000000000A /* GlideRemote */,
+				FF000000000000000000000A /* GlideTests */,
 			);
 		};
 /* End PBXProject section */
@@ -197,6 +239,17 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		FF000000000000000000000E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				FF0000000000000000000031 /* GlideProtocol.swift in Sources */,
+				FF0000000000000000000032 /* MotionPlayout.swift in Sources */,
+				FF0000000000000000000033 /* TrackpadAcceleration.swift in Sources */,
+				FF0000000000000000000034 /* GlideSecurity.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin XCBuildConfiguration section */
@@ -222,6 +275,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Debug;
@@ -242,6 +296,7 @@
 				MTL_ENABLE_DEBUG_INFO = NO;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_STRICT_CONCURRENCY = complete;
 				SWIFT_VERSION = 5.0;
 			};
 			name = Release;
@@ -254,7 +309,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 9QP4FT89XV;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GlideHost/Info.plist;
@@ -264,7 +319,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.d4mr.glide.mac;
 				PRODUCT_NAME = Glide;
 				SDKROOT = macosx;
@@ -280,7 +335,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 9QP4FT89XV;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GlideHost/Info.plist;
@@ -290,7 +345,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.d4mr.glide.mac;
 				PRODUCT_NAME = Glide;
 				SDKROOT = macosx;
@@ -304,7 +359,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 9QP4FT89XV;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GlideRemote/Info.plist;
@@ -313,7 +368,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.d4mr.glide;
 				PRODUCT_NAME = Glide;
 				SDKROOT = iphoneos;
@@ -329,7 +384,7 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 4;
+				CURRENT_PROJECT_VERSION = 5;
 				DEVELOPMENT_TEAM = 9QP4FT89XV;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GlideRemote/Info.plist;
@@ -338,13 +393,39 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.2;
+				MARKETING_VERSION = 1.3;
 				PRODUCT_BUNDLE_IDENTIFIER = com.d4mr.glide;
 				PRODUCT_NAME = Glide;
 				SDKROOT = iphoneos;
 				SUPPORTS_MACCATALYST = NO;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		FF000000000000000000000C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 9QP4FT89XV;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.d4mr.glide.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		FF000000000000000000000D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = 9QP4FT89XV;
+				GENERATE_INFOPLIST_FILE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.d4mr.glide.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
 			};
 			name = Release;
 		};
@@ -374,6 +455,15 @@
 			buildConfigurations = (
 				CC000000000000000000000C /* Debug */,
 				CC000000000000000000000D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		FF000000000000000000000B /* Build configuration list for PBXNativeTarget "GlideTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FF000000000000000000000C /* Debug */,
+				FF000000000000000000000D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

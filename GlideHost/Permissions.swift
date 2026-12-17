@@ -20,21 +20,25 @@ final class PermissionsManager: ObservableObject {
     }
     var onTrustChange: ((Bool) -> Void)?
 
-    private var timer: Timer?
+    private var pollTask: Task<Void, Never>?
 
     init() {
         refresh()
         // The system gives no callback when the toggle flips, so poll gently.
-        timer = Timer.scheduledTimer(withTimeInterval: 1.0, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refresh() }
+        pollTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1), tolerance: .milliseconds(200))
+                guard !Task.isCancelled else { break }
+                self?.refresh()
+            }
         }
     }
 
-    deinit { timer?.invalidate() }
+    deinit { pollTask?.cancel() }
 
     /// Argument that makes a launch of Glide's own executable answer the
     /// permission question and exit (see `GlideHostApp.init`).
-    static let checkFlag = "--glide-check-input-access"
+    nonisolated static let checkFlag = "--glide-check-input-access"
 
     /// What this process can do right now. Only the right to post input
     /// events is needed; an Accessibility grant also covers it.

@@ -6,7 +6,6 @@
 //  Each remote gets a control session (TLS/TCP, advertised over Bonjour) and
 //  binds a motion channel (DTLS/UDP, on a second listener whose port is sent
 //  in `welcome`). Every decoded message goes straight to the EventInjector.
-//  Peer-to-peer is enabled so it works even without a shared Wi-Fi router.
 //
 
 import Foundation
@@ -53,6 +52,7 @@ final class TouchpadServer: ObservableObject {
     private nonisolated let engine = MotionEngine()
     private var listener: NWListener?
     private var motionListener: NWListener?
+    private var smoothingTask: Task<Void, Never>?
     private var sessions: [UInt8: Session] = [:]
     /// Held while any phone is connected: a menu-bar app with no windows
     /// is fair game for App Nap, which would coalesce its socket and timer
@@ -84,15 +84,21 @@ final class TouchpadServer: ObservableObject {
         scrollSpeed = defaults.object(forKey: "glide.scrollSpeed") as? Double ?? 1.0
         naturalScrolling = defaults.object(forKey: "glide.naturalScrolling") as? Bool ?? true
         smoothing = defaults.object(forKey: "glide.smoothing") as? Bool ?? false
-        pushSettings()
-        engine.onHello = { [weak self] id, name in
+        engine.setOnHello { [weak self] id, name in
             Task { @MainActor in self?.greet(id, name: name) }
         }
+        pushSettings()
         // Refresh the per-phone smoothing readout while anyone is connected.
-        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            Task { @MainActor in self?.refreshSmoothing() }
+        smoothingTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(1), tolerance: .milliseconds(200))
+                guard !Task.isCancelled else { break }
+                self?.refreshSmoothing()
+            }
         }
     }
+
+    deinit { smoothingTask?.cancel() }
 
     private func refreshSmoothing() {
         guard !remotes.isEmpty else { return }
@@ -127,16 +133,44 @@ final class TouchpadServer: ObservableObject {
     // MARK: - Lifecycle
 
     func start() {
-        guard listener == nil else { return }
+        guard listener == nil, motionListener == nil else { return }
         do {
-            // Motion first, so its port is known before anyone can say hello.
+            // Motion first, so its port is bound before Bonjour advertises
+            // and any phone can say hello.
             let motion = try NWListener(using: GlideSecurity.motionParameters(passcode: passcode))
+            motion.stateUpdateHandler = { [weak self] state in
+                Task { @MainActor in self?.handleMotionListenerState(state, motion: motion) }
+            }
             motion.newConnectionHandler = { [weak self] connection in
                 Task { @MainActor in self?.acceptMotion(connection) }
             }
             motion.start(queue: queue)
             motionListener = motion
+        } catch {
+            NSLog("Glide: motion listener failed, falling back to TCP only: \(error)")
+            startControlListener()
+        }
+    }
 
+    private func handleMotionListenerState(_ newState: NWListener.State, motion: NWListener) {
+        guard motionListener === motion else { return }
+        switch newState {
+        case .ready:
+            startControlListener()
+        case let .failed(error):
+            NSLog("Glide: motion listener failed: \(error)")
+            motion.cancel()
+            motionListener = nil
+            // Keep working over TCP if UDP couldn't bind.
+            startControlListener()
+        default:
+            break
+        }
+    }
+
+    private func startControlListener() {
+        guard listener == nil else { return }
+        do {
             let listener = try NWListener(using: GlideSecurity.parameters(passcode: passcode))
             listener.service = NWListener.Service(name: hostName, type: GlideService.type)
             listener.stateUpdateHandler = { [weak self] state in
@@ -167,7 +201,7 @@ final class TouchpadServer: ObservableObject {
         let code = GlideSecurity.generatePasscode()
         UserDefaults.standard.set(code, forKey: passcodeKey)
         passcode = code
-        if listener != nil {
+        if listener != nil || motionListener != nil {
             stop()
             start()
         }
@@ -315,12 +349,14 @@ final class TouchpadServer: ObservableObject {
             var bound = session
             if let data, !data.isEmpty {
                 if bound == nil {
-                    // The first datagram names the session it belongs to.
+                    // The first datagram (or an early motion datagram if the
+                    // standalone bind was lost) starts with `.bind(session)`.
                     var decoder = GlideFrameDecoder()
                     decoder.append(data)
                     if case let .bind(id)? = decoder.next() {
                         bound = id
                         Task { @MainActor in self.bind(connection, to: id) }
+                        self.engine.ingestMotion(data, session: id)
                     }
                 } else if let id = bound {
                     self.engine.ingestMotion(data, session: id)
