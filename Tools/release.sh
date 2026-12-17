@@ -52,7 +52,8 @@ xcodebuild -exportArchive -archivePath "$WORK/Glide.xcarchive" \
   -exportOptionsPlist "$WORK/export.plist" -exportPath "$WORK/export" \
   -allowProvisioningUpdates -quiet
 APP="$WORK/export/Glide.app"
-codesign -dvv "$APP" 2>&1 | grep -q "Developer ID Application: .*($TEAM)" \
+SIGNATURE=$(codesign -dvv "$APP" 2>&1)
+[[ $SIGNATURE == *"Developer ID Application: "*"($TEAM)"* ]] \
   || { echo "Not signed with the team's Developer ID" >&2; exit 1; }
 
 echo "Notarizing (usually minutes; a new app ID can take an hour)…"
