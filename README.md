@@ -1,0 +1,179 @@
+<div align="center">
+
+# Glide
+
+**Turn your iPhone into a trackpad for your Mac.**
+
+Point, click, scroll, and type over Wi-Fi. It feels like the built-in trackpad
+because it uses the built-in trackpad's own acceleration curve.
+
+`SwiftUI` · `Network.framework` · `CoreGraphics` · MIT licensed
+
+</div>
+
+---
+
+## What it is
+
+Glide is two small native apps:
+
+- **Glide (iOS)**: a trackpad surface, keyboard and media remote for your iPhone.
+- **Glide (macOS)**: a menu-bar utility that receives the gestures and drives
+  the real pointer and keyboard.
+
+No accounts, no cloud, no IP addresses to copy. The Mac advertises itself over
+Bonjour, the phone finds it, you type the 6-digit code once, and from then on
+the phone reconnects by itself.
+
+## Install
+
+- **Mac**: download `Glide-<version>-mac.zip` from
+  [Releases](../../releases), unzip, and move Glide to Applications. It is
+  signed with a Developer ID and notarized by Apple.
+- **iPhone**: TestFlight for now, App Store soon. Or build it yourself (below).
+
+On first launch the Mac asks to let Glide control the computer. On macOS 27
+this shows up as **System & App Protection Override**: choose **Override
+System Protections**. "Choose Apps" would limit Glide to a list of apps, and a
+trackpad has to work in whatever is in front, including Finder, the Dock and
+Mission Control. Glide only ever *sends* pointer, keyboard and media-key
+events; it never reads the screen, your windows or your keystrokes.
+
+## Features
+
+- 🖱️ **Feels like the real trackpad.** Pointer acceleration is the Mac
+  trackpad's own curve, read live from the trackpad driver and evaluated with
+  Apple's open-source algorithm. It follows your Trackpad speed setting.
+- ⚡ **Low latency.** Motion rides encrypted UDP; a 7-byte packet per touch
+  sample; Wi-Fi voice-class priority. See [How it works](#how-it-works).
+- 👆 **Tap to click**, two-finger tap to right-click, tap-and-a-half to drag
+- ✌️ **Two-finger scroll** with inertial momentum (natural or reverse)
+- 🖐️ **Three-finger swipes**: up for Mission Control, down for App Exposé,
+  left and right to switch Spaces
+- ⌨️ **Full keyboard** with sticky ⌘ ⌥ ⌃ ⇧ for shortcuts (⌘C, ⌘Space, ⌘Tab…),
+  arrows, esc, tab, forward delete
+- 🎵 **Remote mode**: play/pause, next/previous, volume and mute
+- 📱 **Several phones at once** on one Mac
+- 🔁 **Auto-reconnect** to the last Mac on launch, on return to the app, and
+  after a drop
+- 🔒 **Encrypted and paired** with a 6-digit code (TLS / DTLS pre-shared key)
+- 🌙 Liquid Glass on iOS 26 and later
+
+## Requirements
+
+- macOS 14 (Sonoma) or later
+- iOS 17 or later
+- iPhone and Mac on the **same Wi-Fi network**
+- To build: Xcode 26 or later (built on Xcode 27)
+
+## Build & run
+
+```bash
+git clone https://github.com/d4mr/glide.git
+cd glide
+open Glide.xcodeproj
+```
+
+| Scheme        | Target  | Run on      |
+| ------------- | ------- | ----------- |
+| `GlideHost`   | macOS   | Your Mac    |
+| `GlideRemote` | iOS     | Your iPhone |
+
+The project is signed with team `9QP4FT89XV`. To build your
+own, change the team and the bundle IDs (`com.d4mr.glide`,
+`com.d4mr.glide.mac`) to yours.
+
+The app icon is generated from code: `swift Tools/generate_icons.swift`.
+
+## Gestures
+
+| Gesture                       | Action                 |
+| ----------------------------- | ---------------------- |
+| One finger move               | Move pointer           |
+| One finger tap                | Left click             |
+| Two finger tap                | Right click            |
+| Two finger drag               | Scroll (with momentum) |
+| Double-tap, then drag         | Click and drag         |
+| Three finger swipe up / down  | Mission Control / App Exposé |
+| Three finger swipe left / right | Next / previous Space |
+| ⌨️ button                     | Keyboard + modifier bar |
+
+## How it works
+
+```
+┌──────────────────┐   Bonjour _glide._tcp (discover)    ┌──────────────────┐
+│   Glide  (iOS)   │                                     │  Glide  (macOS)  │
+│                  │ ── control: TLS/TCP ──────────────▶ │                  │
+│  TrackpadSurface │    hello, clicks, keys, text        │  TouchpadServer  │
+│  KeyboardCapture │ ── motion: DTLS/UDP ──────────────▶ │  MotionEngine    │
+│                  │    moves, scrolls (7 bytes each)    │  EventInjector   │
+└──────────────────┘                                     └───────┬──────────┘
+                                                                 │ CGEvent
+                                                                 ▼
+                                                    macOS pointer & keyboard
+```
+
+- **Two channels, one key.** Clicks, keys and text use TLS over TCP, so they
+  always arrive, in order. Pointer motion uses DTLS over UDP: a lost packet
+  costs one frame of movement instead of stalling everything behind it while
+  TCP retransmits. Button down/up are sent on both and deduplicated, so a drag
+  starts in step with the motion. Both are keyed by the pairing code.
+- **Lean wire format** (`Shared/GlideProtocol.swift`). No length prefix on the
+  hot path: a one-byte tag decides the size. A move is 7 bytes (deltas in
+  1/16 pt plus a 16-bit sample clock), a click is 1. One frame's touch
+  samples share a datagram.
+- **Trackpad acceleration** (`GlideHost/TrackpadAcceleration.swift`). Finger
+  travel is converted into the trackpad's units (400 counts/inch at 120 Hz)
+  and run through the curve macOS uses for the built-in trackpad. Because the
+  phone is about half as wide, the speed the curve sees is boosted (2× by
+  default, adjustable). Slow movement stays at exact trackpad parity.
+- **No peer-to-peer.** AWDL (Apple's peer-to-peer Wi-Fi) shares the radio
+  with your network by hopping channels, which stalled packets by 70–100 ms
+  in testing. Going through the router costs about 2 ms and stays on one
+  channel.
+- **Optional smoothing** (`GlideHost/MotionPlayout.swift`). A jitter buffer
+  that replays motion at the pace it was drawn, using the sample clock. Off by
+  default; turn it on in the menu if your Wi-Fi is choppy.
+- **Diagnostics.** While motion flows the host logs network lateness every
+  2 s:
+  `log stream --level info --predicate 'subsystem == "com.d4mr.glide.mac"'`
+
+## Project layout
+
+```
+Glide.xcodeproj
+Shared/      GlideProtocol.swift   wire format (both apps)
+             GlideSecurity.swift   TLS/DTLS pairing parameters
+GlideHost/   macOS menu-bar app    server, motion engine, acceleration, injection
+GlideRemote/ iOS app               trackpad, keyboard, remote, discovery
+Tools/       generate_icons.swift  app-icon generator
+```
+
+## Privacy & security
+
+- **Encrypted and paired.** Both channels use a pre-shared key derived from
+  the 6-digit code shown on the Mac (`TLS_PSK_WITH_AES_128_GCM_SHA256`). A
+  device without the code fails the handshake. Changing the code disconnects
+  everyone.
+- **Local only.** Glide talks only to devices on your local network and sends
+  nothing to the internet.
+- **Not sandboxed (Mac).** Synthesizing system-wide input is incompatible with
+  the App Sandbox, so the host runs unsandboxed. It asks only for the right to
+  post input events, not full Accessibility.
+
+## Roadmap
+
+- [x] Encrypted PIN pairing (TLS-PSK)
+- [x] Momentum & inertial scrolling
+- [x] Auto-reconnect to the last Mac
+- [x] Media & volume keys
+- [x] Multiple simultaneous remotes
+- [x] Low-latency UDP motion channel
+- [x] Mac trackpad acceleration curve
+- [ ] Pinch to zoom, smart zoom
+- [ ] Pressure / force-click
+- [ ] Choose the device name shown on the Mac
+
+## License
+
+MIT, see [LICENSE](LICENSE).

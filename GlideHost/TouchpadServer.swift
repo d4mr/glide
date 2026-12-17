@@ -1,0 +1,329 @@
+//
+//  TouchpadServer.swift
+//  Glide (macOS host)
+//
+//  Advertises a Bonjour service and accepts any number of remotes at once.
+//  Each remote gets a control session (TLS/TCP, advertised over Bonjour) and
+//  binds a motion channel (DTLS/UDP, on a second listener whose port is sent
+//  in `welcome`). Every decoded message goes straight to the EventInjector.
+//  Peer-to-peer is enabled so it works even without a shared Wi-Fi router.
+//
+
+import Foundation
+import Network
+import Combine
+import ServiceManagement
+
+/// One connected phone.
+struct ConnectedRemote: Identifiable, Equatable {
+    let id: UInt8
+    var name: String
+    var motionBound: Bool
+    /// The jitter buffer's current delay, once motion has flowed.
+    var smoothingMs: Int?
+}
+
+@MainActor
+final class TouchpadServer: ObservableObject {
+
+    enum State: Equatable {
+        case idle
+        case advertising
+        case failed(String)
+    }
+
+    @Published private(set) var state: State = .idle
+    @Published private(set) var remotes: [ConnectedRemote] = []
+    /// Human-readable name advertised to remotes (the Mac's name by default).
+    @Published var hostName: String = Host.current().localizedName ?? "Mac"
+    /// Six-digit code a remote must enter to pair. Persisted so it's stable
+    /// across launches (and quick reconnects), but regenerable on demand.
+    @Published private(set) var passcode: String
+
+    /// Acceleration boost: 1 = exact trackpad parity; 2 (default) makes up
+    /// for the phone's smaller surface. Slow movement is the same at any value.
+    @Published var sensitivity: Double { didSet { save(sensitivity, "glide.accelBoost"); pushSettings() } }
+    @Published var scrollSpeed: Double { didSet { save(scrollSpeed, "glide.scrollSpeed"); pushSettings() } }
+    @Published var naturalScrolling: Bool { didSet { save(naturalScrolling, "glide.naturalScrolling"); pushSettings() } }
+    @Published var smoothing: Bool { didSet { save(smoothing, "glide.smoothing"); pushSettings() } }
+    @Published private(set) var launchAtLogin = SMAppService.mainApp.status == .enabled
+
+    private let passcodeKey = "glide.passcode"
+    /// The input hot path: decoding, jitter buffer, acceleration, posting.
+    private nonisolated let engine = MotionEngine()
+    private var listener: NWListener?
+    private var motionListener: NWListener?
+    private var sessions: [UInt8: Session] = [:]
+    private var nextSessionID: UInt8 = 1
+    private nonisolated var queue: DispatchQueue { engine.queue }
+
+    /// Per-remote connection state.
+    private final class Session {
+        let id: UInt8
+        let control: NWConnection
+        var motion: NWConnection?
+        var name = "iPhone"
+        var greeted = false
+        init(id: UInt8, control: NWConnection) { self.id = id; self.control = control }
+    }
+
+    init() {
+        let defaults = UserDefaults.standard
+        if let saved = defaults.string(forKey: passcodeKey), saved.count == 6 {
+            passcode = saved
+        } else {
+            let code = GlideSecurity.generatePasscode()
+            defaults.set(code, forKey: passcodeKey)
+            passcode = code
+        }
+        sensitivity = defaults.object(forKey: "glide.accelBoost") as? Double ?? 2.0
+        scrollSpeed = defaults.object(forKey: "glide.scrollSpeed") as? Double ?? 1.0
+        naturalScrolling = defaults.object(forKey: "glide.naturalScrolling") as? Bool ?? true
+        smoothing = defaults.object(forKey: "glide.smoothing") as? Bool ?? false
+        pushSettings()
+        engine.onHello = { [weak self] id, name in
+            Task { @MainActor in self?.greet(id, name: name) }
+        }
+        // Refresh the per-phone smoothing readout while anyone is connected.
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.refreshSmoothing() }
+        }
+    }
+
+    private func refreshSmoothing() {
+        guard !remotes.isEmpty else { return }
+        engine.smoothing { values in
+            Task { @MainActor in
+                for i in self.remotes.indices {
+                    self.remotes[i].smoothingMs = values[self.remotes[i].id]
+                }
+            }
+        }
+    }
+
+    private func save(_ value: Any, _ key: String) { UserDefaults.standard.set(value, forKey: key) }
+
+    private func pushSettings() {
+        engine.configure(sensitivity: sensitivity, scrollSpeed: scrollSpeed,
+                         naturalScrolling: naturalScrolling, smoothing: smoothing)
+    }
+
+    // MARK: - Launch at login
+
+    func setLaunchAtLogin(_ enabled: Bool) {
+        do {
+            if enabled { try SMAppService.mainApp.register() }
+            else { try SMAppService.mainApp.unregister() }
+        } catch {
+            NSLog("Glide: launch-at-login change failed: \(error)")
+        }
+        launchAtLogin = SMAppService.mainApp.status == .enabled
+    }
+
+    // MARK: - Lifecycle
+
+    func start() {
+        guard listener == nil else { return }
+        do {
+            // Motion first, so its port is known before anyone can say hello.
+            let motion = try NWListener(using: GlideSecurity.motionParameters(passcode: passcode))
+            motion.newConnectionHandler = { [weak self] connection in
+                Task { @MainActor in self?.acceptMotion(connection) }
+            }
+            motion.start(queue: queue)
+            motionListener = motion
+
+            let listener = try NWListener(using: GlideSecurity.parameters(passcode: passcode))
+            listener.service = NWListener.Service(name: hostName, type: GlideService.type)
+            listener.stateUpdateHandler = { [weak self] state in
+                Task { @MainActor in self?.handleListenerState(state) }
+            }
+            listener.newConnectionHandler = { [weak self] connection in
+                Task { @MainActor in self?.accept(connection) }
+            }
+            listener.start(queue: queue)
+            self.listener = listener
+        } catch {
+            state = .failed(error.localizedDescription)
+        }
+    }
+
+    func stop() {
+        for session in sessions.values { close(session) }
+        sessions.removeAll()
+        remotes = []
+        listener?.cancel(); listener = nil
+        motionListener?.cancel(); motionListener = nil
+        state = .idle
+    }
+
+    /// Issues a new pairing code and restarts advertising so it takes effect.
+    /// Connected remotes are dropped; they'll need the new code.
+    func regeneratePasscode() {
+        let code = GlideSecurity.generatePasscode()
+        UserDefaults.standard.set(code, forKey: passcodeKey)
+        passcode = code
+        if listener != nil {
+            stop()
+            start()
+        }
+    }
+
+    /// Disconnects one remote but keeps advertising for others.
+    func disconnect(_ id: UInt8) {
+        guard let session = sessions.removeValue(forKey: id) else { return }
+        close(session)
+        publishRemotes()
+    }
+
+    // MARK: - Listener
+
+    private func handleListenerState(_ newState: NWListener.State) {
+        switch newState {
+        case .ready:
+            state = .advertising
+        case let .failed(error):
+            state = .failed(error.localizedDescription)
+            listener?.cancel(); listener = nil
+            motionListener?.cancel(); motionListener = nil
+        case .cancelled:
+            if case .failed = state { return }
+            state = .idle
+        default:
+            break
+        }
+    }
+
+    // MARK: - Control sessions
+
+    private func accept(_ connection: NWConnection) {
+        let id = allocateSessionID()
+        let session = Session(id: id, control: connection)
+        sessions[id] = session
+
+        connection.stateUpdateHandler = { [weak self] state in
+            switch state {
+            case .failed, .cancelled:
+                Task { @MainActor in self?.drop(id, connection) }
+            default: break
+            }
+        }
+        connection.start(queue: queue)
+        receiveControl(on: connection, id: id)
+    }
+
+    private func allocateSessionID() -> UInt8 {
+        repeat {
+            nextSessionID = nextSessionID == .max ? 1 : nextSessionID + 1
+        } while sessions[nextSessionID] != nil
+        return nextSessionID
+    }
+
+    private nonisolated func receiveControl(on connection: NWConnection, id: UInt8) {
+        connection.receive(minimumIncompleteLength: 1, maximumLength: 16 * 1024) { [weak self] data, _, isComplete, error in
+            guard let self else { return }
+            // Already on the input queue: decode and inject without a hop.
+            if let data, !data.isEmpty { self.engine.ingestControl(data, session: id) }
+            if isComplete || error != nil {
+                Task { @MainActor in self.drop(id, connection) }
+                return
+            }
+            self.receiveControl(on: connection, id: id)
+        }
+    }
+
+    private func greet(_ id: UInt8, name: String) {
+        guard let session = sessions[id] else { return }
+        session.name = name
+        session.greeted = true
+        let port = motionListener?.port?.rawValue ?? 0
+        session.control.send(content: GlideMessage.welcome(name: hostName, session: id,
+                                                           motionPort: port).wire,
+                             completion: .idempotent)
+        publishRemotes()
+    }
+
+    private func drop(_ id: UInt8, _ connection: NWConnection) {
+        guard let session = sessions[id], session.control === connection else { return }
+        sessions[id] = nil
+        close(session)
+        publishRemotes()
+    }
+
+    private func close(_ session: Session) {
+        session.control.cancel()
+        session.motion?.cancel()
+        engine.endSession(session.id)
+    }
+
+    private func publishRemotes() {
+        var list = sessions.values
+            .filter(\.greeted)
+            .map { session in
+                ConnectedRemote(id: session.id, name: session.name, motionBound: session.motion != nil,
+                                smoothingMs: remotes.first { $0.id == session.id }?.smoothingMs)
+            }
+            .sorted { $0.id < $1.id }
+        // iOS reports every phone as just "iPhone" to apps, so number
+        // duplicates to keep two phones apart.
+        var seen: [String: Int] = [:]
+        for i in list.indices {
+            let n = (seen[list[i].name] ?? 0) + 1
+            seen[list[i].name] = n
+            if n > 1 { list[i].name += " \(n)" }
+        }
+        remotes = list
+    }
+
+    // MARK: - Motion channel
+
+    private func acceptMotion(_ connection: NWConnection) {
+        // Unbound until its first datagram names a live session.
+        connection.stateUpdateHandler = { state in
+            if case .failed = state { connection.cancel() }
+        }
+        connection.start(queue: queue)
+        receiveMotion(on: connection, session: nil)
+
+        // A motion flow that never binds (wrong code, stray peer) is reaped.
+        queue.asyncAfter(deadline: .now() + 10) { [weak self] in
+            Task { @MainActor in
+                guard let self else { return }
+                if !self.sessions.values.contains(where: { $0.motion === connection }) {
+                    connection.cancel()
+                }
+            }
+        }
+    }
+
+    private nonisolated func receiveMotion(on connection: NWConnection, session: UInt8?) {
+        connection.receiveMessage { [weak self] data, _, _, error in
+            guard let self else { return }
+            if error != nil { connection.cancel(); return }
+            var bound = session
+            if let data, !data.isEmpty {
+                if bound == nil {
+                    // The first datagram names the session it belongs to.
+                    var decoder = GlideFrameDecoder()
+                    decoder.append(data)
+                    if case let .bind(id)? = decoder.next() {
+                        bound = id
+                        Task { @MainActor in self.bind(connection, to: id) }
+                    }
+                } else if let id = bound {
+                    self.engine.ingestMotion(data, session: id)
+                }
+            }
+            self.receiveMotion(on: connection, session: bound)
+        }
+    }
+
+    private func bind(_ connection: NWConnection, to id: UInt8) {
+        guard let session = sessions[id] else { connection.cancel(); return }
+        if session.motion !== connection {
+            session.motion?.cancel()
+            session.motion = connection
+            publishRemotes()
+        }
+    }
+}
