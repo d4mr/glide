@@ -11,6 +11,7 @@ import SwiftUI
 struct HostPanel: View {
     @EnvironmentObject private var server: TouchpadServer
     @EnvironmentObject private var permissions: PermissionsManager
+    @EnvironmentObject private var updates: UpdateChecker
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -268,6 +269,12 @@ struct HostPanel: View {
         HStack {
             Text("v\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")")
                 .font(.caption2).foregroundStyle(.tertiary)
+            Spacer()
+            Button("Check for Updates…") { updates.check() }
+                .buttonStyle(.plain)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .disabled(!updates.canCheck)
             Spacer()
             Button("Quit Glide") { NSApplication.shared.terminate(nil) }
                 .buttonStyle(.plain)

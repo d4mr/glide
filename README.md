@@ -29,7 +29,8 @@ the phone reconnects by itself.
 
 - **Mac**: download `Glide-<version>-mac.zip` from
   [Releases](../../releases), unzip, and move Glide to Applications. It is
-  signed with a Developer ID and notarized by Apple.
+  signed with a Developer ID and notarized by Apple, and updates itself
+  (Sparkle) from this repo's releases.
 - **iPhone**: TestFlight for now, App Store soon. Or build it yourself (below).
 
 On first launch the Mac asks to let Glide control the computer. On macOS 27
@@ -84,6 +85,11 @@ own, change the team and the bundle IDs (`com.d4mr.glide`,
 `com.d4mr.glide.mac`) to yours.
 
 The app icon is generated from code: `swift Tools/generate_icons.swift`.
+
+Releases: bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`, commit, then
+`Tools/release.sh` archives, signs with the Developer ID, notarizes, staples,
+signs the update for Sparkle, writes `appcast.xml` and publishes the GitHub
+release. The script header lists what the release Mac needs.
 
 ## Gestures
 

@@ -26,6 +26,14 @@
 	<string>MIT Licensed. Open source.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Glide discovers your iPhone on the local network so it can act as a trackpad.</string>
+	<key>SUFeedURL</key>
+	<string>https://github.com/d4mr/glide/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>jfUr68wWs9uCcdla7Dx95UxKvBY4x/s9hbJcekEKDrs=</string>
+	<key>SUEnableAutomaticChecks</key>
+	<true/>
+	<key>SUAutomaticallyUpdate</key>
+	<true/>
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_glide._tcp</string>

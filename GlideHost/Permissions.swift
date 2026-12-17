@@ -35,7 +35,11 @@ final class PermissionsManager: ObservableObject {
     func refresh() {
         // Only the right to post input events, not full Accessibility (which
         // would also let Glide read other apps' windows). Glide never reads.
-        accessibilityTrusted = CGPreflightPostEventAccess()
+        // CGPreflightPostEventAccess can stay false for the life of the
+        // process after a grant made in System Settings' Accessibility list
+        // (seen on macOS 27); AXIsProcessTrusted follows that switch live,
+        // and Accessibility covers posting events.
+        accessibilityTrusted = CGPreflightPostEventAccess() || AXIsProcessTrusted()
     }
 
     /// Shows the system prompt (only appears the first time) and refreshes.
