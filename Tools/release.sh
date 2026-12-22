@@ -75,7 +75,7 @@ DMG="Glide-$VERSION.dmg"
 # Styled window: background drawn by dmg_background.swift, layout written by
 # dmgbuild (no Finder scripting).
 BG="$WORK/dmg-background"
-swiftc -O "$ROOT/Tools/dmg_background.swift" -o "$WORK/dmg_background"
+xcrun swiftc -O "$ROOT/Tools/dmg_background.swift" -o "$WORK/dmg_background"
 "$WORK/dmg_background" "$BG"
 tiffutil -cathidpicheck "$BG/background.png" "$BG/background@2x.png" -out "$BG/background.tiff"
 rm -f "$WORK/$DMG"
