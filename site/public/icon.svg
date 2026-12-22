@@ -1,0 +1,123 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1254 1254">
+  
+  <linearGradient id="water" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0909fc"/>
+    <stop offset="1" stop-color="#02015c"/>
+  </linearGradient>
+  <rect width="1254" height="1254" fill="url(#water)"/>
+  <g id="Ripples" transform="translate(36 53)">
+    <defs>
+      <radialGradient id="azure" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1">
+        <stop stop-color="#32daff"/>
+        <stop offset=".28" stop-color="#148aff" stop-opacity=".88"/>
+        <stop offset=".46" stop-color="#0055ff" stop-opacity=".3"/>
+        <stop offset="1" stop-color="#004fff" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="foam">
+        <stop stop-color="#20a5ff" stop-opacity="0"/>
+        <stop offset=".41" stop-color="#4fc5ff"/>
+        <stop offset=".55" stop-color="#ffffff"/>
+        <stop offset=".7" stop-color="#9bfcff"/>
+        <stop offset="1" stop-color="#228aff" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <g fill="url(#azure)">
+      <circle r="1" transform="translate(440 851) rotate(38) scale(111 47)"/>
+      <circle r="1" transform="translate(964 600) rotate(35) scale(70 53)"/>
+      <circle r="1" transform="translate(762 820) rotate(37) scale(219 105)"/>
+      <circle r="1" transform="translate(257 259) rotate(99) scale(62 19)"/>
+    </g>
+    <g fill="url(#foam)">
+      <path d="M360 720 Q423 903 557 898 Q410 906 360 720Z"/>
+      <path d="M380 731 Q427 920 526 836 Q417 931 380 731Z"/>
+      <path d="M889 512 C1003 574 991 630 889 638 C979 625 997 582 889 512Z"/>
+      <path d="M936 537 Q1066 633 893 657 Q1044 630 936 537Z"/>
+      <path d="M282 203 Q225 224 270 354 Q232 229 282 203Z"/>
+    </g>
+  </g>
+  <g id="Wake" transform="translate(36 53)">
+    <defs>
+      <radialGradient id="curl" gradientUnits="userSpaceOnUse" cx="923" cy="1126" r="565">
+        <stop offset=".68" stop-color="#c7fcff"/>
+        <stop offset=".78" stop-color="#63c6ff"/>
+        <stop offset=".93" stop-color="#037be8"/>
+        <stop offset="1" stop-color="#003aab"/>
+      </radialGradient>
+      <radialGradient id="crest" gradientUnits="userSpaceOnUse" cx="708" cy="768" r="147">
+        <stop stop-color="#ffffff"/>
+        <stop offset=".30" stop-color="#b6fcff" stop-opacity=".85"/>
+        <stop offset=".68" stop-color="#55d6ff" stop-opacity=".45"/>
+        <stop offset="1" stop-color="#5fc8ff" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="drop" cx=".35" cy=".15" r=".89">
+        <stop stop-color="#ffffff"/>
+        <stop offset=".16" stop-color="#8feaff"/>
+        <stop offset=".56" stop-color="#1676fa"/>
+        <stop offset=".8" stop-color="#43c3ff"/>
+        <stop offset="1" stop-color="#e6ffff"/>
+      </radialGradient>
+      <linearGradient id="stream" gradientUnits="userSpaceOnUse" x1="701" y1="743" x2="935" y2="937">
+        <stop stop-color="#6adfff"/>
+        <stop offset=".32" stop-color="#48c3ff"/>
+        <stop offset=".65" stop-color="#4eb4ff" stop-opacity=".72"/>
+        <stop offset="1" stop-color="#4687ff" stop-opacity="0"/>
+      </linearGradient>
+      <path id="underside" d="M431 841 Q462 875 507 824
+        C568 753 685 703 724 796 C734 825 754 836 790 848
+        C670 717 756 641 937 614 Q968 608 963 592
+        C829 516 513 673 431 841Z"/>
+    </defs>
+    <use href="#underside" fill="url(#curl)"/>
+    <use href="#underside" fill="url(#crest)"/>
+    <path fill="url(#stream)" d="M668 743 C736 744 710 795 776 825
+        C840 855 821 889 942 931 C815 903 834 882 761 850 C695 819 743 773 668 743Z"/>
+    <path fill="url(#stream)" d="M706 752 C750 798 688 845 864 900
+        C720 867 722 829 716 793 Q715 768 706 752Z"/>
+    <path fill="url(#stream)" d="M705 758 C761 804 699 840 917 919
+        C727 863 744 790 705 758Z"/>
+    <path fill="#c4ffff" d="M710 764 C744 816 731 805 778 831 Q813 852 821 870
+        C784 833 746 850 710 764Z"/>
+    <path fill="#ffffff" d="M686 744 C746 776 701 825 797 861 C701 835 730 780 686 744Z"/>
+    <path fill="url(#stream)" d="M707 750 C746 776 733 810 813 847 Q900 884 921 930
+      C876 862 740 865 707 750Z" opacity=".55"/>
+    <path fill="#deffff" d="M736 788 C760 839 787 813 849 885 C799 837 747 841 736 788Z"/>
+    <g fill="url(#drop)" stroke="#e4ffff">
+      <circle cx="856" cy="890" r="18" stroke-width="2.5"/>
+      <circle cx="910" cy="919" r="10" stroke-width="1.8"/>
+      <circle cx="944" cy="938" r="5" stroke-width="1"/>
+    </g>
+  </g>
+  <g id="Wing" transform="translate(36 53)">
+    <defs>
+      <path id="foil" d="M259 267 C246 214 271 196 322 222 L916 538
+        C974 569 992 607 930 605 C762 599 622 691 491 832
+        C461 866 428 855 414 809 Z"/>
+      <linearGradient id="porcelain" gradientUnits="userSpaceOnUse" x1="370" y1="700" x2="700" y2="385">
+        <stop stop-color="#9fc4fb"/>
+        <stop offset=".12" stop-color="#c2d4f9"/>
+        <stop offset=".39" stop-color="#edf2ff"/>
+        <stop offset=".62" stop-color="#ffffff"/>
+        <stop offset=".83" stop-color="#e3eaff"/>
+        <stop offset="1" stop-color="#b9c9f9"/>
+      </linearGradient>
+      <radialGradient id="lip" gradientUnits="userSpaceOnUse" cx="923" cy="1126" r="660">
+        <stop offset=".79" stop-color="#ffffff"/>
+        <stop offset=".83" stop-color="#e7f7ff" stop-opacity=".70"/>
+        <stop offset=".90" stop-color="#b3edff" stop-opacity=".32"/>
+        <stop offset="1" stop-color="#b3edff" stop-opacity="0"/>
+      </radialGradient>
+      <radialGradient id="nose" gradientUnits="userSpaceOnUse" cx="275" cy="227" r="297">
+        <stop stop-color="#ffffff"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#ffffff"/>
+        <stop offset=".6" stop-color="#fbffff"/>
+        <stop offset="1" stop-color="#c6efff"/>
+      </linearGradient>
+    </defs>
+    <use href="#foil" fill="url(#porcelain)"/>
+    <use href="#foil" fill="url(#nose)"/>
+    <use href="#foil" fill="url(#lip)" stroke="url(#edge)" stroke-width="5"/>
+  </g>
+</svg>

@@ -84,6 +84,8 @@ uvx dmgbuild -s "$ROOT/Tools/dmg_settings.py" -D app="$APP" -D background="$BG/b
 codesign --sign "Developer ID Application: Veloccy Private Limited ($TEAM)" --timestamp "$WORK/$DMG"
 xcrun notarytool submit "$WORK/$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
 xcrun stapler staple "$WORK/$DMG"
+# Same image under a fixed name, for glide.d4mr.com/download/mac.
+cp "$WORK/$DMG" "$WORK/Glide.dmg"
 spctl -a -t open --context context:primary-signature -vv "$WORK/$DMG"
 
 # The appcast points at this release's zip; the app reads it from
@@ -95,9 +97,9 @@ spctl -a -t open --context context:primary-signature -vv "$WORK/$DMG"
 git tag -f "$TAG" && git push -f origin "$TAG"
 NOTES=${GLIDE_RELEASE_NOTES:-"Glide $VERSION for Mac. Download $DMG, open it and drag Glide to Applications."}
 if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
-  gh release upload "$TAG" "$WORK/$DMG" "$DIST/$ZIP" "$DIST/appcast.xml" --repo "$REPO" --clobber
+  gh release upload "$TAG" "$WORK/$DMG" "$WORK/Glide.dmg" "$DIST/$ZIP" "$DIST/appcast.xml" --repo "$REPO" --clobber
 else
-  gh release create "$TAG" "$WORK/$DMG" "$DIST/$ZIP" "$DIST/appcast.xml" --repo "$REPO" \
+  gh release create "$TAG" "$WORK/$DMG" "$WORK/Glide.dmg" "$DIST/$ZIP" "$DIST/appcast.xml" --repo "$REPO" \
     --title "Glide $VERSION" --notes "$NOTES" --latest
 fi
 echo "Released $TAG: https://github.com/$REPO/releases/tag/$TAG"

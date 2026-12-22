@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="211 175 800 800">
+  <linearGradient id="wing" x2="0" y2="1">
+    <stop stop-color="#87dcff"/>
+    <stop offset=".54" stop-color="#438aff"/>
+    <stop offset="1" stop-color="#1d41ff"/>
+  </linearGradient>
+  <linearGradient id="water" x2=".44" y2="1">
+    <stop stop-color="#244bff"/>
+    <stop offset=".56" stop-color="#60d5ff"/>
+    <stop offset=".72" stop-color="#ffffff"/>
+    <stop offset="1" stop-color="#2792ff"/>
+  </linearGradient>
+  <path fill="url(#water)" d="M431 841 Q462 875 507 824 C568 753 685 703 724 796
+    C750 849 801 847 856 890 C804 833 780 843 748 789
+    C670 669 868 620 937 614 Q968 608 963 592 C829 516 513 673 431 841Z"/>
+  <path fill="url(#wing)" d="M259 267 C246 214 271 196 322 222 L916 538
+    C974 569 992 607 930 605 C762 599 622 691 491 832 C461 866 428 855 414 809Z"/>
+  <circle fill="#affaff" cx="856" cy="890" r="18"/>
+  <circle fill="#66c8ff" cx="910" cy="919" r="10"/>
+</svg>

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glide: your iPhone, now a trackpad</title>
+<meta name="description" content="Glide turns your iPhone into a multi-touch trackpad, keyboard and media remote for your Mac. Free, open source, and nothing leaves your network.">
+<meta name="theme-color" content="#0909fc">
+<link rel="canonical" href="https://glide.d4mr.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Glide: your iPhone, now a trackpad">
+<meta property="og:description" content="Glide turns your iPhone into a multi-touch trackpad, keyboard and media remote for your Mac. Free, open source, and nothing leaves your network.">
+<meta property="og:url" content="https://glide.d4mr.com/">
+<meta property="og:image" content="https://glide.d4mr.com/img/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/funnel-display.woff2" as="font" type="font/woff2" crossorigin>
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+<div class="hero">
+  <canvas class="sky" aria-hidden="true"></canvas>
+  <header class="nav">
+  <a class="brand" href="/"><img src="/glider-white.svg" alt="" width="30" height="30">Glide</a>
+  <nav aria-label="Main"><a href="/support">Help</a><a href="https://github.com/d4mr/glide">GitHub</a></nav>
+</header>
+  <main class="lede">
+    <div class="pitch">
+      <h1>Your iPhone, now a trackpad.</h1>
+      <p>Move, scroll, swipe and type on your Mac from the phone in your hand. It feels right because it uses your Mac trackpad’s own acceleration curve.</p>
+      <div class="actions">
+        <a class="button" href="/download/mac">Download for Mac</a>
+        <a class="quiet" href="#iphone">Get the iPhone app</a>
+      </div>
+      <p class="fine">Free. macOS 14 or later, iOS 17 or later.</p>
+    </div>
+
+    <section class="stage" aria-label="Interactive demo">
+      <div class="mac" aria-hidden="true">
+        <div class="screen"><div class="desk" data-space="0">
+          <div class="spaces">
+            <div class="space">
+              <div class="window">
+                <div class="bar"><i></i><i></i><i></i><span>How to fold a glider</span></div>
+                <div class="view"><ol class="doc"><li>Fold the sheet in half, long edge to long edge.</li><li>Open it. The crease is your centre line.</li><li>Bring both top corners to the crease.</li><li>Fold the new edges in to the crease again.</li><li>Turn it over and fold it shut.</li><li>Fold each wing down, level with the body.</li><li>Lift the wings until they sit slightly up.</li><li>Hold it under the wings, near the nose.</li><li>Throw it flat. It should glide, not dive.</li><li>Diving? Bend the back edge up a little.</li><li>Stalling? Bend it back down.</li></ol></div>
+              </div>
+            </div>
+            <div class="space">
+              <div class="term"><div class="bar"><i></i><i></i><i></i><span>Terminal</span></div>
+<pre>$ log stream --level info \
+    --predicate 'subsystem == "com.d4mr.glide.mac"'
+<em>Filtering the log data…</em></pre></div>
+            </div>
+          </div>
+          <div class="menubar"><img src="/glider-white.svg" alt="" width="11" height="11"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span></div>
+          <div class="menu" hidden><span>Open</span><span>Copy</span><span>Share…</span></div>
+          <svg class="cursor" viewBox="0 0 14 20" width="14" height="20"><path d="M1 1v15.2l3.7-3.5 2.4 5.7 2.6-1.1-2.4-5.6h5z" fill="#000" stroke="#fff" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        </div></div>
+        <div class="base"></div>
+      </div>
+
+      <div class="phone">
+        <div class="glass">
+          <div class="top" aria-hidden="true"><span class="host">MacBook Pro</span><span class="gesture-label">Ready</span></div>
+          <div class="pad" role="img" aria-label="A trackpad you can try. Move over it or touch it to control the Mac on screen.">
+            <canvas></canvas>
+            <div class="pad-hint" aria-hidden="true"><img src="/glider.svg" alt="" width="34" height="34"><b>Try it</b></div>
+          </div>
+          <div class="keys"><button type="button" data-click="left">Left</button><button type="button" data-click="right">Right</button></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="chips" role="group" aria-label="Play a gesture"><button type="button" data-gesture="move"><b>Slide</b> move</button><button type="button" data-gesture="tap"><b>Tap</b> click</button><button type="button" data-gesture="right"><b>Two-finger tap</b> right-click</button><button type="button" data-gesture="scroll"><b>Two fingers</b> scroll</button><button type="button" data-gesture="drag"><b>Tap, then slide</b> drag</button><button type="button" data-gesture="space"><b>Three across</b> switch Spaces</button><button type="button" data-gesture="control"><b>Three up</b> Mission Control</button></div>
+  </main>
+</div>
+
+<section class="feel wrap">
+  <div class="copy">
+    <h2>Slow is precise. Fast covers ground.</h2>
+    <p>A trackpad doesn’t move the pointer the same distance every time: it stays exact when you’re careful and runs further when you flick. Glide reads the curve from your Mac’s trackpad driver and follows your own tracking speed.</p>
+    <p class="aside">This is a MacBook Pro’s curve at the default speed. The dot is the finger in the demo above.</p>
+  </div>
+  <figure>
+    <svg id="curve" viewBox="0 0 520 260" role="img" aria-label="Pointer movement per finger movement, rising with finger speed and easing off at high speed">
+      <path class="area"/><g class="grid"></g><path class="line"/><circle class="now" r="6"/>
+    </svg>
+    <figcaption>Pointer travel for each point of finger travel, by finger speed</figcaption>
+  </figure>
+</section>
+
+<section class="packet wrap">
+  <h2>A move is seven bytes.</h2>
+  <div class="bytes" aria-hidden="true">
+    <span class="tag"><b>01</b><small>move</small></span>
+    <span class="dx"><b>00</b><b>00</b><small>across</small></span>
+    <span class="dy"><b>00</b><b>00</b><small>down</small></span>
+    <span class="ts"><b>00</b><b>00</b><small>when the finger moved</small></span>
+  </div>
+  <div class="notes">
+    <p>Moves go over encrypted UDP, so a lost packet costs one frame and never holds up the next. Clicks and keys go over TLS, so they always arrive, in order.</p>
+    <dl><div><dt>Last move</dt><dd id="delta">0.00, 0.00 pt</dd></div><div><dt>Sample clock</dt><dd id="clock">0.000 s</dd></div></dl>
+  </div>
+</section>
+
+<section class="app wrap">
+  <figure><img src="/img/spaces.webp" width="660" height="1434" loading="lazy" alt="Glide’s trackpad with three fingers swiping, each lighting up the dots in its own colour"><figcaption><b>Every finger gets a colour</b>The dots light up under your touch, trail behind a drag and ripple on a tap.</figcaption></figure>
+  <figure><img src="/img/remote.webp" width="660" height="1434" loading="lazy" alt="Glide’s media remote with play, skip and volume buttons"><figcaption><b>A remote for the sofa</b>Play, skip and change the volume in whatever is playing on your Mac.</figcaption></figure>
+  <figure><img src="/img/find.webp" width="660" height="1434" loading="lazy" alt="Glide listing nearby Macs"><figcaption><b>Pair once</b>Your Mac shows up by itself. Type its six-digit code and the phone reconnects from then on.</figcaption></figure>
+</section>
+
+<section class="private wrap">
+  <h2>It never leaves the room.</h2>
+  <p>No account, no cloud, no analytics. What you type goes straight from your phone to your Mac over your own Wi-Fi, encrypted with the code you paired with. Glide can send input to your Mac. It can’t see your screen or read your keys.</p>
+  <p><a href="/privacy">Privacy policy</a><a href="https://github.com/d4mr/glide">Read the source</a></p>
+</section>
+
+<section class="get">
+  <div class="wrap">
+    <img src="/glider-white.svg" alt="" width="120" height="120">
+    <h2>Get Glide</h2>
+    <div class="two">
+      <div>
+        <h3>1. On your Mac</h3>
+        <p>Open the disk image, drag Glide to Applications and allow it to control the pointer when macOS asks. It lives in the menu bar and updates itself.</p>
+        <a class="button" href="/download/mac">Download for Mac</a>
+        <p class="fine">Signed and notarized by Apple.</p>
+      </div>
+      <div id="iphone">
+        <h3>2. On your iPhone</h3>
+        <p>The iPhone app is on its way to the App Store. Until it’s there, you can build it from source with Xcode.</p>
+        <a class="button ghost" href="https://github.com/d4mr/glide#build--run">Build it yourself</a>
+        <p class="fine">Works on iPad too.</p>
+      </div>
+    </div>
+  </div>
+</section>
+<footer class="foot">
+  <p>Glide is free and open source under the MIT license.</p>
+  <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/support">Help</a><a href="https://github.com/d4mr/glide">Source</a><a href="https://github.com/d4mr/glide/releases">Releases</a></nav>
+</footer>
+</body>
+</html>

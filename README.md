@@ -31,7 +31,7 @@ the phone reconnects by itself.
   [Releases](../../releases), open it and drag Glide to Applications. It is
   signed with a Developer ID and notarized by Apple, and updates itself
   (Sparkle) from this repo's releases.
-- **iPhone**: TestFlight for now, App Store soon. Or build it yourself (below).
+- **iPhone**: on its way to the App Store. For now, build it yourself (below).
 
 On first launch the Mac asks to let Glide control the computer. On macOS 27
 this shows up as **System & App Protection Override**: choose **Override
@@ -160,6 +160,8 @@ GlideHost/   macOS menu-bar app    server, motion engine, acceleration, injectio
 GlideRemote/ iOS app               trackpad, keyboard, remote, discovery, demo
 site/        glide.d4mr.com        landing page, privacy policy, help
 Tools/       release.sh            macOS release script
+             release-ios.sh        iPhone upload to App Store Connect
+AppStore/    listing.md            App Store text, review notes, screenshots
 ```
 
 ## Privacy & security
