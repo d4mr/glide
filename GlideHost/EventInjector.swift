@@ -145,6 +145,7 @@ final class EventInjector: @unchecked Sendable {
         // Reporting deltas helps games / drawing apps that read them directly.
         event?.setDoubleValueField(.mouseEventDeltaX, value: target.x - from.x)
         event?.setDoubleValueField(.mouseEventDeltaY, value: target.y - from.y)
+        if type == .leftMouseDragged { event?.flags = HeldModifiers.flags() }
         event?.post(tap: .cghidEventTap)
     }
 
@@ -314,6 +315,7 @@ final class EventInjector: @unchecked Sendable {
         let event = CGEvent(mouseEventSource: nil, mouseType: type,
                             mouseCursorPosition: location, mouseButton: cgButton(button))
         event?.setIntegerValueField(.mouseEventClickState, value: clickCount)
+        event?.flags = HeldModifiers.flags()
         event?.post(tap: .cghidEventTap)
     }
 
