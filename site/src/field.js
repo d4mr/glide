@@ -38,7 +38,7 @@ const still = matchMedia('(prefers-reduced-motion: reduce)')
 
 export class DotField {
   /** @param {HTMLCanvasElement} canvas */
-  constructor(canvas, { ppm = () => 6, spacing = 2.6, corner = 0, rest = 0.17 } = {}) {
+  constructor(canvas, { ppm = () => 6, spacing = 2.6, corner = () => 0, rest = 0.17 } = {}) {
     this.canvas = canvas
     this.options = { ppm, spacing, corner, rest }
     this.fingers = new Map()
@@ -81,7 +81,7 @@ export class DotField {
     const ratio = Math.min(devicePixelRatio || 1, 2)
     this.canvas.width = Math.round(w * ratio); this.canvas.height = Math.round(h * ratio)
     this.ppm = this.options.ppm(w); this.ratio = ratio; this.width = w; this.height = h
-    const W = w / this.ppm, H = h / this.ppm, r = this.options.corner / this.ppm
+    const W = w / this.ppm, H = h / this.ppm, r = this.options.corner(w) / this.ppm
     const cols = Math.floor(W / this.options.spacing), rows = Math.floor(H / this.options.spacing)
     const rest = []
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {

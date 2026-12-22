@@ -4,7 +4,8 @@
 import { DotField } from './field.js'
 import { gain, MM_PER_POINT } from './curve.js'
 
-const SCREEN = { w: 480, h: 300 }
+const SCREEN = { w: 864, h: 565 }
+const WINDOW = { w: 416, h: 370, bar: 40, x: 392, y: 92 }
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi)
 const PHONE_POINTS = 408 // width of the trackpad on a 6.9-inch iPhone
 
@@ -13,11 +14,11 @@ export class Stage extends EventTarget {
     super()
     const $ = s => root.querySelector(s)
     this.root = root
-    this.pad = $('.pad'); this.hint = $('.pad-hint'); this.label = $('.gesture-label')
+    this.pad = $('.pad'); this.hint = $('.pad-hint')
     this.screen = $('.screen'); this.desk = $('.desk')
     this.cursor = $('.cursor'); this.window = $('.window'); this.doc = $('.doc'); this.menu = $('.menu')
-    this.rows = [...this.doc.children]
-    this.field = new DotField($('.pad canvas'), { ppm: w => w / (PHONE_POINTS / 6), corner: 18 })
+    this.rows = [...this.doc.querySelectorAll('li')]
+    this.field = new DotField($('.pad canvas'), { ppm: w => w / (PHONE_POINTS / 6), corner: w => w * 28 / PHONE_POINTS })
     this.quiet = matchMedia('(prefers-reduced-motion: reduce)')
     this.fingers = new Map()
     this.lastInput = -Infinity
@@ -36,7 +37,7 @@ export class Stage extends EventTarget {
   // ── The Mac ──────────────────────────────────────────────
 
   reset() {
-    Object.assign(this, { x: 440, y: 226, wx: 176, wy: 46, scroll: 0, space: 0, overview: false, selected: -1, dragging: false })
+    Object.assign(this, { x: 806, y: 410, wx: WINDOW.x, wy: WINDOW.y, scroll: 0, space: 0, overview: false, selected: -1, dragging: false })
     this.menu.hidden = true
     this.paint()
   }
@@ -50,8 +51,11 @@ export class Stage extends EventTarget {
     this.rows.forEach((row, i) => row.classList.toggle('on', i === this.selected))
   }
 
-  say(text) {
-    this.label.textContent = text
+  /** Tells the page which gesture is happening, whoever is making it. */
+  say(name) {
+    if (name === this.said) return
+    this.said = name
+    this.dispatchEvent(new CustomEvent('gesture', { detail: name }))
   }
 
   /** dx, dy in phone points over `ms`. */
@@ -60,52 +64,55 @@ export class Stage extends EventTarget {
     if (!length) return
     const speed = length * MM_PER_POINT / Math.max(ms, 2) * 1000
     this.speed = (this.speed ?? speed) + (speed - (this.speed ?? speed)) * 0.5
-    // The little screen is a third of a real one, so the same stroke covers a third of the ground.
-    const g = gain(this.speed) * 0.34
+    // This desktop is a bit over half as wide as a real one, so strokes cover as much less ground.
+    const g = gain(this.speed) * 0.6
     const nx = clamp(this.x + dx * g, 0, SCREEN.w - 6), ny = clamp(this.y + dy * g, 0, SCREEN.h - 8)
-    if (this.dragging) { this.wx = clamp(this.wx + nx - this.x, -120, 400); this.wy = clamp(this.wy + ny - this.y, 20, 250) }
+    if (this.dragging) { this.wx = clamp(this.wx + nx - this.x, -200, 760); this.wy = clamp(this.wy + ny - this.y, 28, 480) }
     this.x = nx; this.y = ny
-    this.say(this.dragging ? 'Dragging' : 'Moving')
+    this.say(this.dragging ? 'drag' : 'move')
     this.dispatchEvent(new CustomEvent('motion', { detail: { dx, dy, speed: this.speed } }))
     this.paint()
   }
 
   wheel(dx, dy) {
-    this.say('Scrolling')
+    this.say('scroll')
     if (this.space || this.overview) return
-    this.scroll = clamp(this.scroll - dy * 0.75, 0, Math.max(0, this.doc.scrollHeight - this.doc.parentElement.clientHeight))
+    this.scroll = clamp(this.scroll - dy * 1.1, 0, Math.max(0, this.doc.scrollHeight - this.doc.parentElement.clientHeight))
     this.paint()
   }
 
   click(right = false) {
-    this.say(right ? 'Right click' : 'Click')
+    this.say(right ? 'right' : 'tap')
     this.cursor.classList.remove('press'); void this.cursor.offsetWidth; this.cursor.classList.add('press')
     if (right) {
       this.menu.hidden = false
-      this.menu.style.transform = `translate(${Math.min(this.x, 370)}px, ${Math.min(this.y, 210)}px)`
+      this.menu.style.transform = `translate(${Math.min(this.x, 690)}px, ${Math.min(this.y, 420)}px)`
       return
     }
     this.menu.hidden = true
     if (this.overview) { this.overview = false } else if (!this.space) {
-      const top = this.wy + 26, height = this.doc.parentElement.clientHeight
-      if (this.x > this.wx && this.x < this.wx + 270 && this.y > top && this.y < top + height) {
-        this.selected = this.rows.findIndex(r => this.y - top + this.scroll < r.offsetTop + r.offsetHeight)
-      }
+      const y = this.y - this.wy - WINDOW.bar + this.scroll
+      if (this.#over(WINDOW.bar)) this.selected = this.rows.findIndex(r => y >= r.offsetTop - this.doc.offsetTop && y < r.offsetTop - this.doc.offsetTop + r.offsetHeight)
     }
     this.paint()
   }
 
   grab(on) {
     this.dragging = on && !this.space && !this.overview
-      && this.x > this.wx && this.x < this.wx + 270 && this.y > this.wy && this.y < this.wy + 190
+      && this.#over()
+  }
+
+  /** Is the pointer over the document window, below `from`? */
+  #over(from = 0) {
+    return this.x > this.wx && this.x < this.wx + WINDOW.w && this.y > this.wy + from && this.y < this.wy + WINDOW.h
   }
 
   swipe(way) {
     this.menu.hidden = true
-    if (way === 'left') { this.space = 1; this.say('Next Space') }
-    if (way === 'right') { this.space = 0; this.say('Previous Space') }
-    if (way === 'up') { this.overview = true; this.say('Mission Control') }
-    if (way === 'down') { this.overview = false; this.say('App Exposé') }
+    if (way === 'left') { this.space = 1; this.say('space') }
+    if (way === 'right') { this.space = 0; this.say('space') }
+    if (way === 'up') { this.overview = true; this.say('control') }
+    if (way === 'down') { this.overview = false; this.say('control') }
     this.paint()
   }
 
@@ -240,13 +247,13 @@ export class Stage extends EventTarget {
   async play(name) {
     const token = (this.playing = { name })
     this.touch([])
-    this.dispatchEvent(new CustomEvent('gesture', { detail: name }))
+    this.said = null; this.say(name)
     const frame = () => new Promise(requestAnimationFrame)
     const alive = () => this.playing === token
     if (name === 'drag' || name === 'move') { // start somewhere the gesture makes sense
       this.space = 0; this.overview = false; this.menu.hidden = true
-      if (name === 'drag') { if (this.wx < 150) { this.wx = 176; this.wy = 46 } this.x = this.wx + 150; this.y = this.wy + 12 }
-      else { this.x = 456; this.y = 190 }
+      if (name === 'drag') { if (this.wx < 300) { this.wx = WINDOW.x; this.wy = WINDOW.y } this.x = this.wx + 230; this.y = this.wy + 20 }
+      else { this.x = 806; this.y = 410 }
       this.paint()
       await frame()
     }
