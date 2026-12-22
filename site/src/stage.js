@@ -7,6 +7,7 @@ import { gain, MM_PER_POINT } from './curve.js'
 const SCREEN = { w: 864, h: 565 }
 const WINDOW = { w: 416, h: 370, bar: 40, x: 392, y: 92 }
 const clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi)
+const TRACKS = [['Long Throw', 225], ['Thermals', 40], ['Soft Landing', 330]] // title, cover hue
 const PHONE_POINTS = 408 // width of the trackpad on a 6.9-inch iPhone
 
 export class Stage extends EventTarget {
@@ -22,6 +23,8 @@ export class Stage extends EventTarget {
     this.quiet = matchMedia('(prefers-reduced-motion: reduce)')
     this.fingers = new Map()
     this.lastInput = -Infinity
+    this.media = { playing: false, volume: 8, muted: false, track: 0 }
+    this.setMode('trackpad')
     this.reset()
 
     new ResizeObserver(() => {
@@ -114,6 +117,43 @@ export class Stage extends EventTarget {
     if (way === 'up') { this.overview = true; this.say('control') }
     if (way === 'down') { this.overview = false; this.say('control') }
     this.paint()
+  }
+
+  // ── The media remote ─────────────────────────────────────
+
+  setMode(mode) {
+    this.mode = mode
+    this.root.dataset.mode = mode
+    for (const b of this.root.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === mode)
+    if (mode === 'remote') { this.g = null; this.grab(false); this.menu.hidden = true; this.touch([]); this.say(null) }
+    this.paintMedia()
+  }
+
+  press(key) {
+    const m = this.media
+    if (key === 'play') m.playing = !m.playing
+    if (key === 'next') m.track = (m.track + 1) % TRACKS.length
+    if (key === 'previous') m.track = (m.track + TRACKS.length - 1) % TRACKS.length
+    if (key === 'mute') m.muted = !m.muted
+    if (key === 'up' || key === 'down') { m.volume = clamp(m.volume + (key === 'up' ? 1 : -1), 0, 16); m.muted = false }
+    if (key === 'next' || key === 'previous') { // a new track starts from the beginning
+      const time = this.root.querySelector('.time i')
+      time.style.animationName = 'none'; void time.offsetWidth; time.style.animationName = ''
+    }
+    this.paintMedia()
+  }
+
+  paintMedia() {
+    const $ = s => this.root.querySelector(s), m = this.media, [title, hue] = TRACKS[m.track]
+    const level = m.muted ? 0 : m.volume
+    this.root.classList.toggle('playing', m.playing)
+    this.root.classList.toggle('silent', !level)
+    $('[data-media=mute]').setAttribute('aria-pressed', m.muted)
+    for (const el of this.root.querySelectorAll('.title')) el.textContent = title
+    $('.art span').textContent = m.playing ? 'The Paper Gliders' : 'Paused · The Paper Gliders'
+    $('[data-media=play]').setAttribute('aria-label', m.playing ? 'Pause' : 'Play')
+    $('.cover').style.setProperty('--hue', hue)
+    $('.level i').style.transform = `scaleX(${level / 16})`
   }
 
   // ── Gestures ─────────────────────────────────────────────
@@ -223,6 +263,9 @@ export class Stage extends EventTarget {
       wheelTimer = setTimeout(() => { spin = { x: 0, y: 0 }; this.field.touch([], performance.now(), { tap: false }) }, 160)
     }, { passive: false })
 
+    for (const b of root.querySelectorAll('[data-mode]')) b.addEventListener('click', () => { mine(); this.setMode(b.dataset.mode) })
+    for (const b of root.querySelectorAll('[data-media]')) b.addEventListener('click', () => { mine(); this.press(b.dataset.media) })
+    root.querySelector('.time i').addEventListener('animationend', () => this.press('next'))
     root.querySelector('[data-click=left]').addEventListener('click', () => { mine(); this.click() })
     root.querySelector('[data-click=right]').addEventListener('click', () => { mine(); this.click(true) })
   }
@@ -280,6 +323,7 @@ export class Stage extends EventTarget {
   }
 
   async request(name) {
+    if (this.mode !== 'trackpad') this.setMode('trackpad')
     this.lastInput = performance.now()
     await this.play(name)
     this.lastInput = performance.now()
@@ -292,7 +336,7 @@ export class Stage extends EventTarget {
     const order = ['move', 'tap', 'scroll', 'drag', 'space', 'control']
     for (let i = 0; this.onScreen; i = (i + 1) % order.length) {
       await pause(700)
-      while (this.onScreen && (this.playing || document.hidden || performance.now() - this.lastInput < 6000)) await pause(300)
+      while (this.onScreen && (this.playing || this.mode === 'remote' || document.hidden || performance.now() - this.lastInput < 6000)) await pause(300)
       if (!this.onScreen) break
       if (i === 0) this.reset()
       await this.play(order[i])

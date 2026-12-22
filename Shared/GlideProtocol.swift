@@ -42,6 +42,8 @@ import Foundation
 /// remote browses for it.
 public enum GlideService {
     public static let type = "_glide._tcp"
+    /// Advertised only while the Mac is reachable without a shared network.
+    public static let nearbyType = "_glide-nearby._tcp"
     public static let domain = "local."
     public static let protocolVersion: UInt8 = 2
     /// Fixed-point scale for move / scroll deltas (1/16 pt).
@@ -92,6 +94,18 @@ public enum GlideMediaKey: UInt8, Sendable {
     case mute          = 7
 }
 
+/// What the Mac is playing, as its own Now Playing control shows it.
+public struct GlideNowPlaying: Sendable, Equatable {
+    public var playing: Bool
+    public var title: String
+    public var artist: String
+    public var app: String
+
+    public init(playing: Bool, title: String = "", artist: String = "", app: String = "") {
+        self.playing = playing; self.title = title; self.artist = artist; self.app = app
+    }
+}
+
 /// Every event that can travel over the wire, in either direction.
 public enum GlideMessage: Sendable, Equatable {
     /// Relative pointer movement in points (1/16 pt precision on the wire),
@@ -124,6 +138,10 @@ public enum GlideMessage: Sendable, Equatable {
     /// Host → remote reply: the motion channel's UDP port and the session id
     /// to bind it to.
     case welcome(name: String, session: UInt8, motionPort: UInt16)
+    /// Remote → host: start or stop reporting what's playing.
+    case watchMedia(Bool)
+    /// Host → remote: what's playing, or nil if the Mac can't tell.
+    case nowPlaying(GlideNowPlaying?)
 
     // MARK: Tags
 
@@ -136,6 +154,7 @@ public enum GlideMessage: Sendable, Equatable {
         case bind = 0x31
         // Variable size (≥ 0x80): tag, u8 payload length, payload.
         case text = 0x80, shortcut = 0x81, hello = 0x82, welcome = 0x83
+        case watchMedia = 0x84, nowPlaying = 0x85
 
         /// Total size including the tag, for fixed-size messages.
         var fixedSize: Int? {
@@ -145,7 +164,7 @@ public enum GlideMessage: Sendable, Equatable {
                  .clickLeft, .clickRight: return 1
             case .media, .bind: return 2
             case .scrollEnd, .key: return 3
-            case .text, .shortcut, .hello, .welcome: return nil
+            case .text, .shortcut, .hello, .welcome, .watchMedia, .nowPlaying: return nil
             }
         }
     }
@@ -190,6 +209,19 @@ public extension GlideMessage {
         case let .welcome(name, session, port):
             data.appendVariable(.welcome,
                                 [session, UInt8(port >> 8), UInt8(port & 0xFF)] + Data(name.utf8.prefix(252)))
+        case let .watchMedia(on):
+            data.appendVariable(.watchMedia, [on ? 1 : 0])
+        case let .nowPlaying(state):
+            // State byte (0 unknown, 1 paused, 2 playing), then each string
+            // after its length.
+            var payload = Data([state.map { $0.playing ? 2 : 1 } ?? 0])
+            if let state {
+                for (string, limit) in [(state.title, 120), (state.artist, 80), (state.app, 48)] {
+                    let bytes = string.utf8Prefix(limit)
+                    payload.append(UInt8(bytes.count)); payload.append(bytes)
+                }
+            }
+            data.appendVariable(.nowPlaying, payload)
         }
     }
 
@@ -321,6 +353,20 @@ private extension GlideMessage {
             guard b.count >= 3 else { return nil }
             return .welcome(name: String(decoding: b[3...], as: UTF8.self),
                             session: b[0], motionPort: UInt16(b[1]) << 8 | UInt16(b[2]))
+        case .watchMedia:
+            guard b.count >= 1 else { return nil }
+            return .watchMedia(b[0] != 0)
+        case .nowPlaying:
+            guard b.count >= 1 else { return nil }
+            guard b[0] != 0 else { return .nowPlaying(nil) }
+            var strings: [String] = [], at = 1
+            while strings.count < 3, at < b.count, at + 1 + Int(b[at]) <= b.count {
+                strings.append(String(decoding: b[(at + 1)..<(at + 1 + Int(b[at]))], as: UTF8.self))
+                at += 1 + Int(b[at])
+            }
+            guard strings.count == 3 else { return nil }
+            return .nowPlaying(GlideNowPlaying(playing: b[0] == 2, title: strings[0],
+                                               artist: strings[1], app: strings[2]))
         }
     }
 
@@ -374,6 +420,19 @@ public struct MotionQuantizer {
 }
 
 // MARK: - Binary helpers
+
+private extension String {
+    /// As many whole characters as fit in `limit` UTF-8 bytes.
+    func utf8Prefix(_ limit: Int) -> Data {
+        var out = Data()
+        for character in self {
+            let bytes = String(character).utf8
+            guard out.count + bytes.count <= limit else { break }
+            out.append(contentsOf: bytes)
+        }
+        return out
+    }
+}
 
 private extension Data {
     mutating func appendFixed(_ value: Float) {

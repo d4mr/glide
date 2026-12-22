@@ -7,6 +7,9 @@
 //  binds a motion channel (DTLS/UDP, on a second listener whose port is sent
 //  in `welcome`). Every decoded message goes straight to the EventInjector.
 //
+//  A second pair of listeners takes phones that share no network with the Mac,
+//  over peer-to-peer Wi-Fi. They run only when needed; see `updateNearby`.
+//
 
 import Foundation
 import Network
@@ -52,6 +55,15 @@ final class TouchpadServer: ObservableObject {
     private nonisolated let engine = MotionEngine()
     private var listener: NWListener?
     private var motionListener: NWListener?
+    private let nowPlaying = NowPlayingReader()
+    private var nearbyListener: NWListener?
+    private var nearbyMotionListener: NWListener?
+    private let pathMonitor = NWPathMonitor()
+    /// Whether the Mac's own traffic goes over Wi-Fi. Assumed until known.
+    private var usesWiFi = true
+    /// Someone has Glide's menu open, or did within the last minute.
+    private var menuInUse = false
+    private var menuTimeout: Task<Void, Never>?
     private var smoothingTask: Task<Void, Never>?
     private var sessions: [UInt8: Session] = [:]
     /// Held while any phone is connected: a menu-bar app with no windows
@@ -65,10 +77,14 @@ final class TouchpadServer: ObservableObject {
     private final class Session {
         let id: UInt8
         let control: NWConnection
+        let nearby: Bool
         var motion: NWConnection?
         var name = "iPhone"
         var greeted = false
-        init(id: UInt8, control: NWConnection) { self.id = id; self.control = control }
+        var watchesMedia = false
+        init(id: UInt8, control: NWConnection, nearby: Bool) {
+            self.id = id; self.control = control; self.nearby = nearby
+        }
     }
 
     init() {
@@ -87,7 +103,22 @@ final class TouchpadServer: ObservableObject {
         engine.setOnHello { [weak self] id, name in
             Task { @MainActor in self?.greet(id, name: name) }
         }
+        engine.setOnWatchMedia { [weak self] id, on in
+            Task { @MainActor in self?.watchMedia(id, on) }
+        }
+        nowPlaying.onChange = { [weak self] state in
+            guard let self else { return }
+            for session in self.sessions.values where session.watchesMedia { self.report(state, to: session) }
+        }
         pushSettings()
+        pathMonitor.pathUpdateHandler = { [weak self] path in
+            let wifi = path.status == .satisfied && path.usesInterfaceType(.wifi)
+            Task { @MainActor in
+                self?.usesWiFi = wifi
+                self?.updateNearby()
+            }
+        }
+        pathMonitor.start(queue: .main)
         // Refresh the per-phone smoothing readout while anyone is connected.
         smoothingTask = Task { [weak self] in
             while !Task.isCancelled {
@@ -98,7 +129,7 @@ final class TouchpadServer: ObservableObject {
         }
     }
 
-    deinit { smoothingTask?.cancel() }
+    deinit { smoothingTask?.cancel(); menuTimeout?.cancel(); pathMonitor.cancel() }
 
     private func refreshSmoothing() {
         guard !remotes.isEmpty else { return }
@@ -181,9 +212,87 @@ final class TouchpadServer: ObservableObject {
             }
             listener.start(queue: queue)
             self.listener = listener
+            updateNearby()
         } catch {
             state = .failed(error.localizedDescription)
         }
+    }
+
+    // MARK: - Nearby, without a shared network
+
+    /// The menu is where people look when their phone can't find the Mac (and
+    /// where the code is), so opening it also makes the Mac reachable directly.
+    func menuOpened(_ open: Bool) {
+        menuTimeout?.cancel()
+        if open {
+            menuInUse = true
+            updateNearby()
+        } else {
+            menuTimeout = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(60))
+                guard let self, !Task.isCancelled else { return }
+                self.menuInUse = false
+                self.updateNearby()
+            }
+        }
+    }
+
+    /// Peer-to-peer Wi-Fi makes everything else on the Mac's Wi-Fi stutter,
+    /// even when no phone is using it, so it's on only when the Mac isn't on
+    /// Wi-Fi anyway, when a phone is connected that way, or when the menu is
+    /// in use and no phone is connected. A phone's hotspot is an ordinary
+    /// network and doesn't need it.
+    private func updateNearby() {
+        let wanted = listener != nil && (!usesWiFi
+            || sessions.values.contains(where: \.nearby)
+            || (menuInUse && !sessions.values.contains(where: \.greeted)))
+        if wanted { startNearby() } else { stopNearby() }
+    }
+
+    private func startNearby() {
+        guard nearbyMotionListener == nil, nearbyListener == nil else { return }
+        do {
+            // Motion first here too: `welcome` needs its port.
+            let motion = try NWListener(using: GlideSecurity.motionParameters(passcode: passcode, nearby: true))
+            let control = try NWListener(using: GlideSecurity.parameters(passcode: passcode, nearby: true))
+            motion.newConnectionHandler = { [weak self] connection in
+                Task { @MainActor in self?.acceptMotion(connection) }
+            }
+            motion.stateUpdateHandler = { [weak self] state in
+                Task { @MainActor in
+                    guard let self, self.nearbyMotionListener === motion else { return }
+                    if case .ready = state { control.start(queue: self.queue) }
+                    if case let .failed(error) = state { self.nearbyFailed(error) }
+                }
+            }
+            control.service = NWListener.Service(name: hostName, type: GlideService.nearbyType)
+            control.newConnectionHandler = { [weak self] connection in
+                Task { @MainActor in self?.accept(connection, nearby: true) }
+            }
+            control.stateUpdateHandler = { [weak self] state in
+                Task { @MainActor in
+                    guard let self, self.nearbyListener === control else { return }
+                    if case let .failed(error) = state { self.nearbyFailed(error) }
+                }
+            }
+            nearbyMotionListener = motion
+            nearbyListener = control
+            motion.start(queue: queue)
+        } catch {
+            nearbyFailed(error)
+        }
+    }
+
+    /// The shared network still works, so this isn't worth an error in the
+    /// menu. The next change of network or opening of the menu tries again.
+    private func nearbyFailed(_ error: Error) {
+        NSLog("Glide: nearby listener failed: \(error)")
+        stopNearby()
+    }
+
+    private func stopNearby() {
+        nearbyListener?.cancel(); nearbyListener = nil
+        nearbyMotionListener?.cancel(); nearbyMotionListener = nil
     }
 
     func stop() {
@@ -192,6 +301,7 @@ final class TouchpadServer: ObservableObject {
         publishRemotes()
         listener?.cancel(); listener = nil
         motionListener?.cancel(); motionListener = nil
+        stopNearby()
         state = .idle
     }
 
@@ -224,6 +334,7 @@ final class TouchpadServer: ObservableObject {
             state = .failed(error.localizedDescription)
             listener?.cancel(); listener = nil
             motionListener?.cancel(); motionListener = nil
+            stopNearby()
         case .cancelled:
             if case .failed = state { return }
             state = .idle
@@ -234,9 +345,9 @@ final class TouchpadServer: ObservableObject {
 
     // MARK: - Control sessions
 
-    private func accept(_ connection: NWConnection) {
+    private func accept(_ connection: NWConnection, nearby: Bool = false) {
         let id = allocateSessionID()
-        let session = Session(id: id, control: connection)
+        let session = Session(id: id, control: connection, nearby: nearby)
         sessions[id] = session
 
         connection.stateUpdateHandler = { [weak self] state in
@@ -274,11 +385,26 @@ final class TouchpadServer: ObservableObject {
         guard let session = sessions[id] else { return }
         session.name = name
         session.greeted = true
-        let port = motionListener?.port?.rawValue ?? 0
+        let port = (session.nearby ? nearbyMotionListener : motionListener)?.port?.rawValue ?? 0
         session.control.send(content: GlideMessage.welcome(name: hostName, session: id,
                                                            motionPort: port).wire,
                              completion: .idempotent)
         publishRemotes()
+    }
+
+    private func watchMedia(_ id: UInt8, _ on: Bool) {
+        guard let session = sessions[id], session.greeted else { return }
+        session.watchesMedia = on
+        if on, let current = nowPlaying.current { report(current, to: session) }
+        updateNowPlaying()
+    }
+
+    private func report(_ state: GlideNowPlaying?, to session: Session) {
+        session.control.send(content: GlideMessage.nowPlaying(state).wire, completion: .idempotent)
+    }
+
+    private func updateNowPlaying() {
+        if sessions.values.contains(where: \.watchesMedia) { nowPlaying.start() } else { nowPlaying.stop() }
     }
 
     private func drop(_ id: UInt8, _ connection: NWConnection) {
@@ -311,6 +437,8 @@ final class TouchpadServer: ObservableObject {
             if n > 1 { list[i].name += " \(n)" }
         }
         remotes = list
+        updateNearby()
+        updateNowPlaying()
         if sessions.isEmpty, let held = activity {
             ProcessInfo.processInfo.endActivity(held)
             activity = nil

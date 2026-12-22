@@ -25,6 +25,24 @@ stage.addEventListener('gesture', e => {
   for (const chip of chips) chip.classList.toggle('on', chip.dataset.gesture === e.detail)
 })
 
+// The first tile plays real gestures on its own patch of dots.
+const demo = document.querySelector('.gestures canvas')
+const dots = new DotField(demo, { ppm: () => 7, rest: 0.26 })
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+let showing = false
+const play = now => {
+  if (!showing || calm.matches) return
+  const t = now % 9000, n = Math.floor(t / 3000) + 1, p = (t % 3000) / 1700
+  const w = demo.clientWidth, h = demo.clientHeight, e = p * p * (3 - 2 * p)
+  const from = [[.25, .42], [.5, .5], [.7, .3]][n - 1], to = [[.75, .22], [.5, .16], [.3, .3]][n - 1]
+  dots.touch(p > 1 ? [] : Array.from({ length: n }, (_, i) => {
+    const k = i - (n - 1) / 2
+    return { id: i, x: (from[0] + (to[0] - from[0]) * e + k * .15) * w, y: (from[1] + (to[1] - from[1]) * e + Math.abs(k) * .04) * h }
+  }), now, { tap: false })
+  requestAnimationFrame(play)
+}
+new IntersectionObserver(([e]) => { const was = showing; showing = e.isIntersecting; if (showing && !was) requestAnimationFrame(play) }).observe(demo)
+
 // The packet a pointer move becomes, exactly as GlideProtocol.swift writes it.
 const cells = [...document.querySelectorAll('.bytes b')]
 const read = { delta: document.querySelector('#delta'), clock: document.querySelector('#clock') }
@@ -59,7 +77,7 @@ for (let g = 0; g <= peak * 1.1; g += peak > 12 ? 5 : 2) {
   add('line', { x1: X(0), x2: X(TOP), y1: Y(g), y2: Y(g) })
   add('text', { x: 30, y: Y(g) + 4, 'text-anchor': 'end' }, `${g}×`)
 }
-for (const v of [0, 100, 200, 300, 400]) add('text', { x: X(v), y: H - 12, 'text-anchor': v === 400 ? 'end' : 'middle' }, v === 400 ? '400 mm/s' : v)
+for (const v of [0, 200, 400]) add('text', { x: X(v), y: H - 12, 'text-anchor': v === 400 ? 'end' : 'middle' }, v === 400 ? '400 mm/s' : v)
 const dot = plot.querySelector('.now')
 const mark = speed => { dot.setAttribute('cx', X(speed)); dot.setAttribute('cy', Y(gain(speed))) }
 mark(60)

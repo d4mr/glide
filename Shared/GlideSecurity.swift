@@ -26,7 +26,7 @@ enum GlideSecurity {
 
     /// Control channel: TLS over TCP, PSK-authenticated with `passcode`.
     /// Used identically by the listener (host) and the connection (remote).
-    static func parameters(passcode: String) -> NWParameters {
+    static func parameters(passcode: String, nearby: Bool = false) -> NWParameters {
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true            // never batch small writes (Nagle)
         tcp.enableKeepalive = true    // notice a phone that vanished
@@ -34,24 +34,24 @@ enum GlideSecurity {
         tcp.keepaliveInterval = 2
         tcp.keepaliveCount = 3
         let params = NWParameters(tls: tlsOptions(passcode: passcode, version: .TLSv12), tcp: tcp)
-        return tuned(params)
+        return tuned(params, nearby: nearby)
     }
 
     /// Motion channel: DTLS over UDP with the same key. Datagrams are never
     /// retransmitted, so a lost packet can't hold up the ones behind it.
-    static func motionParameters(passcode: String) -> NWParameters {
+    static func motionParameters(passcode: String, nearby: Bool = false) -> NWParameters {
         tuned(NWParameters(dtls: tlsOptions(passcode: passcode, version: .DTLSv12),
-                           udp: NWProtocolUDP.Options()))
+                           udp: NWProtocolUDP.Options()), nearby: nearby)
     }
 
-    /// Peer-to-peer (AWDL) lets Glide work with no shared router, but while
-    /// it's in use the Wi-Fi radio keeps hopping to the AWDL channel, and
-    /// packets on the normal network stall for up to ~100 ms. Measured on
-    /// 2026-12-17: p95 lateness 70–100 ms with it on. Off by default.
-    static let peerToPeer = false
-
-    private static func tuned(_ params: NWParameters) -> NWParameters {
-        params.includePeerToPeer = peerToPeer
+    /// `nearby` turns on peer-to-peer Wi-Fi (AWDL), so the two devices can
+    /// talk with no network in common. While it's on, the radio keeps hopping
+    /// to the AWDL channel and packets on the normal network stall: measured
+    /// p95 is 50–100 ms instead of 3, even for a listener nobody is using.
+    /// So the shared network always comes first, and AWDL runs only when it's
+    /// needed (`TouchpadServer.updateNearby`, `TouchpadClient.startBrowsing`).
+    private static func tuned(_ params: NWParameters, nearby: Bool) -> NWParameters {
+        params.includePeerToPeer = nearby
         // Marks packets for the Wi-Fi voice queue (WMM AC_VO), the lowest
         // latency class the radio has.
         params.serviceClass = .interactiveVoice

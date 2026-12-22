@@ -34,7 +34,7 @@ KEYBOARD AND REMOTE
 
 PRIVATE
 • No account, no cloud, no analytics
-• Everything goes straight to your Mac over your own Wi-Fi, encrypted
+• Everything goes straight to your Mac over your own Wi-Fi or a direct link, encrypted
 • Open source
 
 Glide needs the free Glide app on your Mac (macOS 14 or later), from glide.d4mr.com. No Mac nearby? Try the demo built into the app.

@@ -22,6 +22,8 @@ struct GlideHost: Identifiable, Hashable {
     let id: String          // the Bonjour service name
     let name: String
     let endpoint: NWEndpoint
+    /// Reached directly over peer-to-peer Wi-Fi, with no shared network.
+    var nearby = false
 }
 
 @MainActor
@@ -48,7 +50,24 @@ final class TouchpadClient: ObservableObject {
     let demo = DemoMac()
     private var disconnectedBeforeDemo = false
 
+    /// What the Mac says it's playing. Nil until it answers, or if it can't
+    /// tell (an older Glide, or a macOS that won't say).
+    @Published private(set) var nowPlaying: GlideNowPlaying?
+    /// On while the Remote tab is showing; the Mac only looks then.
+    var watchesMedia = false {
+        didSet { if watchesMedia != oldValue, isConnected { askForMedia() } }
+    }
+
+    private func askForMedia() {
+        if isDemo { nowPlaying = demo.nowPlaying; return }
+        control?.send(content: GlideMessage.watchMedia(watchesMedia).wire, completion: .idempotent)
+    }
+
     private var browser: NWBrowser?
+    private var nearbyBrowser: NWBrowser?
+    private var nearbyStart: Task<Void, Never>?
+    private var found: [GlideHost] = []
+    private var foundNearby: [GlideHost] = []
     private var control: NWConnection?
     private var motion: NWConnection?
     private var motionReady = false
@@ -96,10 +115,7 @@ final class TouchpadClient: ObservableObject {
 
     func startBrowsing() {
         guard browser == nil else { return }
-        let params = NWParameters()
-        params.includePeerToPeer = GlideSecurity.peerToPeer
-
-        let browser = NWBrowser(for: .bonjour(type: GlideService.type, domain: nil), using: params)
+        let browser = NWBrowser(for: .bonjour(type: GlideService.type, domain: nil), using: NWParameters())
         browser.stateUpdateHandler = { [weak self] state in
             Task { @MainActor in
                 switch state {
@@ -122,11 +138,39 @@ final class TouchpadClient: ObservableObject {
             }
         }
         browser.browseResultsChangedHandler = { [weak self] results, _ in
-            Task { @MainActor in self?.updateHosts(results) }
+            Task { @MainActor in
+                guard let self, self.browser === browser else { return }
+                self.found = Self.hosts(in: results, nearby: false)
+                self.updateHosts()
+            }
         }
         browser.start(queue: queue)
         self.browser = browser
         isScanning = true
+
+        // Give the shared network a head start, then also look for Macs that
+        // are close by but not on it.
+        nearbyStart = Task { [weak self] in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            guard let self, !Task.isCancelled else { return }
+            self.startBrowsingNearby()
+        }
+    }
+
+    private func startBrowsingNearby() {
+        guard nearbyBrowser == nil, !isConnected else { return }
+        let params = NWParameters()
+        params.includePeerToPeer = true
+        let browser = NWBrowser(for: .bonjour(type: GlideService.nearbyType, domain: nil), using: params)
+        browser.browseResultsChangedHandler = { [weak self] results, _ in
+            Task { @MainActor in
+                guard let self, self.nearbyBrowser === browser else { return }
+                self.foundNearby = Self.hosts(in: results, nearby: true)
+                self.updateHosts()
+            }
+        }
+        browser.start(queue: queue)
+        nearbyBrowser = browser
     }
 
     private var browseRestart: Task<Void, Never>?
@@ -146,16 +190,30 @@ final class TouchpadClient: ObservableObject {
         startBrowsing()
     }
 
-    /// Browsing with peer-to-peer on keeps the AWDL radio hopping channels,
-    /// which adds latency spikes to Wi-Fi traffic, so it only runs while
-    /// we're looking for a Mac.
+    /// Browsing nearby keeps the radio hopping channels, which adds latency
+    /// spikes to Wi-Fi traffic, so it only runs while we're looking for a Mac.
+    /// What was found is forgotten: by the next search the network may differ.
     func stopBrowsing() {
+        nearbyStart?.cancel()
         browser?.cancel()
         browser = nil
+        nearbyBrowser?.cancel()
+        nearbyBrowser = nil
+        found = []
+        foundNearby = []
+        hosts = []
         isScanning = false
     }
 
-    private func updateHosts(_ results: Set<NWBrowser.Result>) {
+    private static func hosts(in results: Set<NWBrowser.Result>, nearby: Bool) -> [GlideHost] {
+        results.compactMap { result in
+            guard case let .service(name, _, _, _) = result.endpoint else { return nil }
+            return GlideHost(id: name, name: name, endpoint: result.endpoint, nearby: nearby)
+        }
+    }
+
+    /// One row per Mac, over the shared network whenever that reaches it.
+    private func updateHosts() {
         #if DEBUG
         if LaunchFlags.sampleHosts {
             hosts = ["MacBook Pro", "Mac mini"].map {
@@ -164,11 +222,9 @@ final class TouchpadClient: ObservableObject {
             return
         }
         #endif
-        hosts = results.compactMap { result in
-            guard case let .service(name, _, _, _) = result.endpoint else { return nil }
-            return GlideHost(id: name, name: name, endpoint: result.endpoint)
-        }
-        .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        let names = Set(found.map(\.name))
+        hosts = (found + foundNearby.filter { !names.contains($0.name) })
+            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
         autoConnectIfPossible()
     }
 
@@ -219,7 +275,7 @@ final class TouchpadClient: ObservableObject {
         pendingPasscode = passcode
         currentHost = host
 
-        let conn = NWConnection(to: host.endpoint, using: GlideSecurity.parameters(passcode: passcode))
+        let conn = NWConnection(to: host.endpoint, using: GlideSecurity.parameters(passcode: passcode, nearby: host.nearby))
         conn.stateUpdateHandler = { [weak self] state in
             Task { @MainActor in self?.handleControlState(state, conn: conn) }
         }
@@ -228,10 +284,11 @@ final class TouchpadClient: ObservableObject {
         receiveControl(on: conn)
 
         // A wrong code makes the TLS handshake hang rather than fail cleanly,
-        // so bound the attempt and surface a clear error.
+        // so bound the attempt and surface a clear error. Setting up a direct
+        // link takes the radios a little longer.
         connectTimeout?.cancel()
         connectTimeout = Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 5_000_000_000)
+            try? await Task.sleep(nanoseconds: host.nearby ? 10_000_000_000 : 5_000_000_000)
             guard let self, !Task.isCancelled, self.control === conn else { return }
             if case .connecting = self.connection { self.connectionFailed() }
         }
@@ -247,6 +304,7 @@ final class TouchpadClient: ObservableObject {
         demo.reset()
         isDemo = true
         connection = .connected("Demo Mac")
+        nowPlaying = demo.nowPlaying
     }
 
     func disconnect() {
@@ -263,6 +321,7 @@ final class TouchpadClient: ObservableObject {
         control?.cancel(); control = nil
         motion?.cancel(); motion = nil
         motionReady = false
+        nowPlaying = nil
         bindSession = 0
         bindPrefixesRemaining = 0
         pendingMotion.removeAll(keepingCapacity: true)
@@ -278,7 +337,7 @@ final class TouchpadClient: ObservableObject {
             connection = .disconnected
             scheduleReconnectIfAttemptsLeft()
         } else {
-            connection = .failed("Couldn’t connect. Check the code and Wi-Fi.")
+            connection = .failed("Couldn’t connect. Check the code and try again.")
         }
     }
 
@@ -319,6 +378,7 @@ final class TouchpadClient: ObservableObject {
         UserDefaults.standard.set(host.name, forKey: hostKey)
         stopBrowsing()
         Haptics.connected()
+        if watchesMedia { askForMedia() }
         openMotionChannel(session: session, port: motionPort)
     }
 
@@ -332,6 +392,8 @@ final class TouchpadClient: ObservableObject {
                     while let message = self.decoder.next() {
                         if case let .welcome(name, session, port) = message {
                             self.didConnect(hostName: name, session: session, motionPort: port)
+                        } else if case let .nowPlaying(state) = message {
+                            self.nowPlaying = state
                         }
                     }
                 }
@@ -359,7 +421,7 @@ final class TouchpadClient: ObservableObject {
 
         // Same address the control link resolved to (a link-local address
         // keeps its interface scope), so both channels share one route.
-        let params = GlideSecurity.motionParameters(passcode: pendingPasscode)
+        let params = GlideSecurity.motionParameters(passcode: pendingPasscode, nearby: currentHost?.nearby ?? false)
         let conn = NWConnection(to: .hostPort(host: host, port: udpPort), using: params)
         conn.stateUpdateHandler = { [weak self] state in
             Task { @MainActor in
@@ -387,7 +449,11 @@ final class TouchpadClient: ObservableObject {
     /// Fire-and-forget send. Movement happens up to 120 times a second, so we
     /// never await completion here.
     func send(_ message: GlideMessage) {
-        if isDemo { demo.handle(message); return }
+        if isDemo {
+            demo.handle(message)
+            if case .media = message { nowPlaying = demo.nowPlaying }
+            return
+        }
         switch message {
         case let .move(dx, dy, t):
             guard let (x, y) = moveQuantizer.quantize(dx: dx, dy: dy) else { return }

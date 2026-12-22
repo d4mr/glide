@@ -23,6 +23,11 @@ final class GlideProtocolTests: XCTestCase {
             .shortcut("c", [.command]),
             .hello(name: "iPhone", version: GlideService.protocolVersion),
             .welcome(name: "MacBook Pro", session: 7, motionPort: 54321),
+            .watchMedia(true),
+            .watchMedia(false),
+            .nowPlaying(nil),
+            .nowPlaying(GlideNowPlaying(playing: false)),
+            .nowPlaying(GlideNowPlaying(playing: true, title: "Café \"Live\"", artist: "Björk", app: "Music")),
         ]
 
         var stream = Data()
@@ -40,6 +45,17 @@ final class GlideProtocolTests: XCTestCase {
             }
         }
         XCTAssertEqual(decoded, messages)
+    }
+
+    func testLongNowPlayingIsCutAtWholeCharacters() {
+        let long = GlideNowPlaying(playing: true, title: String(repeating: "🎧", count: 90),
+                                   artist: String(repeating: "é", count: 90), app: String(repeating: "a", count: 90))
+        var decoder = GlideFrameDecoder()
+        decoder.append(GlideMessage.nowPlaying(long).wire + GlideMessage.click(.left).wire)
+        XCTAssertEqual(decoder.next(), .nowPlaying(GlideNowPlaying(
+            playing: true, title: String(repeating: "🎧", count: 30),
+            artist: String(repeating: "é", count: 40), app: String(repeating: "a", count: 48))))
+        XCTAssertEqual(decoder.next(), .click(.left))
     }
 
     func testBindPrefixedMotionDatagram() {

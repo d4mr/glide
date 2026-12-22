@@ -37,6 +37,7 @@
 	<key>NSBonjourServices</key>
 	<array>
 		<string>_glide._tcp</string>
+		<string>_glide-nearby._tcp</string>
 	</array>
 </dict>
 </plist>

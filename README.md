@@ -56,7 +56,10 @@ events; it never reads the screen, your windows or your keystrokes.
   left and right to switch Spaces
 - ⌨️ **Full keyboard** with sticky ⌘ ⌥ ⌃ ⇧ for shortcuts (⌘C, ⌘Space, ⌘Tab…),
   arrows, esc, tab, forward delete
-- 🎵 **Remote mode**: play/pause, next/previous, volume and mute
+- 🎵 **Remote mode**: what the Mac is playing, play/pause, next/previous,
+  volume and mute
+- 📡 **Works without a network**: with no Wi-Fi in common, the two talk
+  directly (see [How it works](#how-it-works))
 - 📱 **Several phones at once** on one Mac
 - 🔁 **Auto-reconnect** to the last Mac on launch, on return to the app, and
   after a drop
@@ -67,7 +70,8 @@ events; it never reads the screen, your windows or your keystrokes.
 
 - macOS 14 (Sonoma) or later
 - iOS 17 or later
-- iPhone and Mac on the **same Wi-Fi network**
+- iPhone and Mac on the same Wi-Fi network, on the iPhone's hotspot, or just
+  close together with Wi-Fi switched on
 - To build: Xcode 26 or later (built on Xcode 27)
 
 ## Build & run
@@ -138,10 +142,17 @@ release. The script header lists what the release Mac needs.
   and run through the curve macOS uses for the built-in trackpad. Because the
   phone is about half as wide, the speed the curve sees is boosted (2× by
   default, adjustable). Slow movement stays at exact trackpad parity.
-- **No peer-to-peer.** AWDL (Apple's peer-to-peer Wi-Fi) shares the radio
-  with your network by hopping channels, which stalled packets by 70–100 ms
-  in testing. Going through the router costs about 2 ms and stays on one
-  channel.
+- **Shared network first, direct link when there isn't one.** AWDL (Apple's
+  peer-to-peer Wi-Fi) shares the radio with your network by hopping channels,
+  which stalled packets by 50–100 ms in testing, even while idle. Going
+  through the router costs about 2 ms. So the Mac accepts direct connections
+  (`_glide-nearby._tcp`) only while it isn't on Wi-Fi itself, or for a minute
+  after you open its menu with no phone connected. The phone looks for them
+  after two seconds without a connection. A hotspot counts as a shared network.
+- **Now Playing** (`GlideHost/NowPlaying.swift`). macOS only tells Apple's own
+  programs what's playing, so the Mac asks through `osascript`, and only while
+  a phone has the Remote tab open. If that ever stops working, the phone shows
+  a plain play/pause button.
 - **Optional smoothing** (`GlideHost/MotionPlayout.swift`). A jitter buffer
   that replays motion at the pace it was drawn, using the sample clock. Off by
   default; turn it on in the menu if your Wi-Fi is choppy.
@@ -171,8 +182,8 @@ AppStore/    listing.md            App Store text, review notes, screenshots
   top (`TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256`), so recorded traffic
   can't be decrypted later even with the code. A device without the code
   fails the handshake. Changing the code disconnects everyone.
-- **Local only.** Glide talks only to devices on your local network and sends
-  nothing to the internet.
+- **Local only.** Glide talks only to devices on your local network or right
+  next to it, and sends nothing to the internet.
 - **Nothing collected.** No analytics, no accounts, no third-party SDKs on the
   phone. The full policy is at [glide.d4mr.com/privacy](https://glide.d4mr.com/privacy).
 - **Not sandboxed (Mac), for now.** Posting input events, reading the trackpad's

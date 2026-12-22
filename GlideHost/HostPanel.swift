@@ -31,6 +31,8 @@ struct HostPanel: View {
         }
         .padding(18)
         .frame(width: 300)
+        .onAppear { server.menuOpened(true) }
+        .onDisappear { server.menuOpened(false) }
     }
 
     // MARK: Header

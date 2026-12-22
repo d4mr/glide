@@ -107,7 +107,7 @@ struct DiscoveryView: View {
                 .accessibilityHidden(true)
             Text("Looking for your Mac…")
                 .font(.title3.weight(.semibold))
-            Text("Open Glide on your Mac and keep both devices on the same Wi-Fi.")
+            Text("Open Glide on your Mac. Not on the same Wi-Fi? Leave Wi-Fi on here and click Glide in the Mac’s menu bar.")
                 .font(.subheadline)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
@@ -179,7 +179,7 @@ private struct HostRow: View {
                     Text(host.name)
                         .font(.body.weight(.semibold))
                         .foregroundStyle(.white)
-                    Text("Ready to connect")
+                    Text(host.nearby ? "Direct connection" : "Ready to connect")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.5))
                 }

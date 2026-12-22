@@ -3,15 +3,37 @@
 //  Glide (iOS remote)
 //
 //  Remote-control mode: media transport and volume, driving the Mac's system
-//  media keys. Because we don't receive "now playing" metadata, the UI stays
-//  abstract and animated rather than pretending to show track info.
+//  media keys. The Mac reports what it's playing, so the button and the bars
+//  show its real state, whoever started or stopped the music. When it can't
+//  tell, nothing here guesses: the button is a plain play/pause toggle.
 //
 
 import SwiftUI
 
 struct MediaPane: View {
     @EnvironmentObject private var client: TouchpadClient
-    @State private var isPlaying = false
+    @State private var presses = 0
+    @State private var dancing = false
+
+    private var title: String {
+        guard let playing = client.nowPlaying else { return "Media Remote" }
+        if !playing.title.isEmpty { return playing.title }
+        if !playing.app.isEmpty { return playing.app }
+        return playing.playing ? "Playing on your Mac" : "Nothing playing"
+    }
+
+    private var detail: String {
+        guard let playing = client.nowPlaying else { return "Controls what’s playing on your Mac" }
+        let source = playing.artist.isEmpty && !playing.title.isEmpty ? playing.app : playing.artist
+        if playing.playing { return source.isEmpty ? "Playing" : source }
+        if playing.title.isEmpty && playing.app.isEmpty { return "Start something on your Mac" }
+        return source.isEmpty ? "Paused" : "Paused · \(source)"
+    }
+
+    private var playIcon: String {
+        guard let playing = client.nowPlaying else { return "playpause.fill" }
+        return playing.playing ? "pause.fill" : "play.fill"
+    }
 
     var body: some View {
         VStack(spacing: 22) {
@@ -21,13 +43,12 @@ struct MediaPane: View {
             Spacer(minLength: 0)
         }
         .padding(.top, 6)
-        #if DEBUG
-        .task {
-            guard LaunchFlags.remote else { return }
-            try? await Task.sleep(for: .seconds(1))
-            isPlaying = true
+        .task(id: presses) {
+            guard presses > 0 else { return }
+            dancing = true
+            try? await Task.sleep(for: .seconds(1.6))
+            if !Task.isCancelled { dancing = false }
         }
-        #endif
     }
 
     // MARK: Artwork / visualizer
@@ -36,15 +57,18 @@ struct MediaPane: View {
         ZStack {
             GlassPanel()
             VStack(spacing: 10) {
-                Equalizer(active: isPlaying)
+                Equalizer(active: client.nowPlaying?.playing ?? dancing)
                 VStack(spacing: 3) {
-                    Text("Media Remote")
+                    Text(title)
                         .font(.title3.weight(.bold))
                         .foregroundStyle(.white)
-                    Text(isPlaying ? "Playing on your Mac" : "Paused")
+                    Text(detail)
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.68))
                 }
+                .lineLimit(1)
+                .padding(.horizontal, 20)
+                .accessibilityElement(children: .combine)
             }
         }
         .frame(maxWidth: .infinity)
@@ -56,14 +80,15 @@ struct MediaPane: View {
     private var transport: some View {
         HStack(spacing: 18) {
             TransportButton(systemImage: "backward.fill", size: 64, icon: 22) {
+                presses += 1
                 client.send(.media(.previousTrack))
             }
-            TransportButton(systemImage: isPlaying ? "pause.fill" : "play.fill",
-                            size: 88, icon: 34, prominent: true) {
-                isPlaying.toggle()
+            TransportButton(systemImage: playIcon, size: 88, icon: 34, prominent: true) {
+                presses += 1
                 client.send(.media(.playPause))
             }
             TransportButton(systemImage: "forward.fill", size: 64, icon: 22) {
+                presses += 1
                 client.send(.media(.nextTrack))
             }
         }
@@ -136,7 +161,8 @@ private struct VolumeButton: View {
     }
 }
 
-/// A row of bars that gently dance while "playing" and rest when paused.
+/// A row of bars that dance while the Mac is playing, or, when it can't
+/// tell, for a moment after a press.
 private struct Equalizer: View {
     let active: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -147,7 +173,7 @@ private struct Equalizer: View {
         HStack(alignment: .center, spacing: 5) {
             ForEach(heights.indices, id: \.self) { i in
                 Capsule()
-                    .fill(LinearGradient(colors: [Glide.accent, Glide.blue], startPoint: .top, endPoint: .bottom))
+                    .fill(.white)
                     .frame(width: 6, height: barHeight(i))
                     .animation(
                         reduceMotion || !active ? nil : .easeInOut(duration: 0.4 + Double(i) * 0.04)
@@ -160,7 +186,7 @@ private struct Equalizer: View {
     }
 
     private func barHeight(_ i: Int) -> CGFloat {
-        guard active else { return 6 + 24 * heights[i] }
+        guard active else { return 14 + 52 * heights[i] }
         let base = heights[i]
         return phase ? 18 + base * 56 : 18 + (1 - base) * 56
     }

@@ -71,7 +71,7 @@ final class EventInjector: @unchecked Sendable {
         case let .key(key, mods):     press(key, modifiers: mods)
         case let .media(key):         press(media: key)
         case let .shortcut(character, mods): press(character: character, modifiers: mods)
-        case .touchDown, .scrollEnd, .hello, .welcome, .bind: break
+        case .touchDown, .scrollEnd, .hello, .welcome, .watchMedia, .nowPlaying, .bind: break
         }
     }
 

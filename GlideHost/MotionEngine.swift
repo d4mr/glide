@@ -23,6 +23,11 @@ final class MotionEngine: @unchecked Sendable {
         queue.async { self.helloHandler = handler }
     }
 
+    private var watchMediaHandler: (@Sendable (_ session: UInt8, _ on: Bool) -> Void)?
+    func setOnWatchMedia(_ handler: @escaping @Sendable (_ session: UInt8, _ on: Bool) -> Void) {
+        queue.async { self.watchMediaHandler = handler }
+    }
+
     private let injector = EventInjector()
     private let playout = MotionPlayout()
     private var acceleration: [UInt8: PointerAcceleration] = [:]
@@ -75,6 +80,8 @@ final class MotionEngine: @unchecked Sendable {
             if case let .hello(name, _) = message {
                 greeted.insert(session)
                 helloHandler?(session, name)
+            } else if case let .watchMedia(on) = message {
+                watchMediaHandler?(session, on)
             } else if greeted.contains(session) {
                 handle(message, from: session, arrival: arrival, newestInPacket: true)
             }

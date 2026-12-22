@@ -35,6 +35,11 @@ final class DemoMac: ObservableObject {
     @Published private(set) var clicks = 0
 
     private var dragging = false
+    private var track = 0
+    private static let tracks = ["Long Throw", "Thermals", "Soft Landing"]
+    var nowPlaying: GlideNowPlaying {
+        GlideNowPlaying(playing: playing, title: Self.tracks[track], artist: "The Paper Gliders", app: "Music")
+    }
 
     init() { reset() }
 
@@ -49,6 +54,7 @@ final class DemoMac: ObservableObject {
         typed = ""
         playing = false
         volume = 8
+        track = 0
         dragging = false
     }
 
@@ -103,6 +109,8 @@ final class DemoMac: ObservableObject {
         case let .media(key):
             switch key {
             case .playPause: playing.toggle()
+            case .nextTrack: track = (track + 1) % Self.tracks.count
+            case .previousTrack: track = (track + Self.tracks.count - 1) % Self.tracks.count
             case .volumeUp: volume = min(volume + 1, 16)
             case .volumeDown: volume = max(volume - 1, 0)
             case .mute: volume = volume == 0 ? 8 : 0

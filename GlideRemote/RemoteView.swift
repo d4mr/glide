@@ -75,6 +75,8 @@ struct ConnectedView: View {
         .onChange(of: mode) { _, newMode in
             if newMode != .trackpad { keyboardActive = false }
         }
+        .onChange(of: mode, initial: true) { _, mode in client.watchesMedia = mode == .remote }
+        .onDisappear { client.watchesMedia = false }
         .onChange(of: keyboardActive) { _, active in
             if !active { modifiers = [] }
         }

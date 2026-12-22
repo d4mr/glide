@@ -12,12 +12,24 @@ final class GlideSecurityTests: XCTestCase {
         try assertHandshake(dtls: true)
     }
 
-    private func assertHandshake(dtls: Bool) throws {
+    func testNearbyChannelsUseTheSameSecurity() throws {
+        try assertHandshake(dtls: false, nearby: true)
+        try assertHandshake(dtls: true, nearby: true)
+    }
+
+    func testOnlyNearbyTurnsOnPeerToPeer() {
+        XCTAssertFalse(GlideSecurity.parameters(passcode: "482910").includePeerToPeer)
+        XCTAssertFalse(GlideSecurity.motionParameters(passcode: "482910").includePeerToPeer)
+        XCTAssertTrue(GlideSecurity.parameters(passcode: "482910", nearby: true).includePeerToPeer)
+        XCTAssertTrue(GlideSecurity.motionParameters(passcode: "482910", nearby: true).includePeerToPeer)
+    }
+
+    private func assertHandshake(dtls: Bool, nearby: Bool = false) throws {
         let queue = DispatchQueue(label: "glide.security.test")
         let passcode = "482910"
         let params = dtls
-            ? GlideSecurity.motionParameters(passcode: passcode)
-            : GlideSecurity.parameters(passcode: passcode)
+            ? GlideSecurity.motionParameters(passcode: passcode, nearby: nearby)
+            : GlideSecurity.parameters(passcode: passcode, nearby: nearby)
 
         let ready = expectation(description: "handshake")
         let received = expectation(description: "message")
