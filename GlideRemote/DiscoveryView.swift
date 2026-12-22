@@ -11,6 +11,7 @@ import SwiftUI
 struct DiscoveryView: View {
     @EnvironmentObject private var client: TouchpadClient
     @State private var pairingHost: GlideHost?
+    @State private var showingAbout = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,6 +23,10 @@ struct DiscoveryView: View {
         }
         .padding(.horizontal, 22)
         .onAppear { client.startBrowsing() }
+        .sheet(isPresented: $showingAbout) {
+            AboutView()
+                .presentationBackground(Glide.background)
+        }
         .sheet(item: $pairingHost) { host in
             PairingSheet(host: host, initialCode: client.rememberedPasscode(for: host))
                 .environmentObject(client)
@@ -107,6 +112,13 @@ struct DiscoveryView: View {
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: 270)
+            ShareLink(item: GlideLinks.site) {
+                Label("Send Glide to your Mac", systemImage: "square.and.arrow.up")
+            }
+            .font(.subheadline.weight(.semibold))
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .padding(.top, 8)
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, 42)
@@ -131,10 +143,18 @@ struct DiscoveryView: View {
                 .foregroundStyle(.white.opacity(0.6))
                 .padding(.bottom, 20)
         } else {
-            Text("Open source · MIT")
-                .font(.caption2)
-                .foregroundStyle(.white.opacity(0.45))
-                .padding(.bottom, 20)
+            HStack(spacing: 24) {
+                Button("Try the demo") {
+                    Haptics.select()
+                    client.startDemo()
+                }
+                .foregroundStyle(Glide.accent)
+                Button("About & privacy") { showingAbout = true }
+                    .foregroundStyle(.white.opacity(0.7))
+            }
+            .font(.footnote.weight(.medium))
+            .frame(minHeight: 44)
+            .padding(.bottom, 8)
         }
     }
 }

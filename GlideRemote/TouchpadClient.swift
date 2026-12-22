@@ -42,6 +42,12 @@ final class TouchpadClient: ObservableObject {
     /// is off for Glide in Settings.
     @Published private(set) var browseProblem: String?
 
+    /// Exploring the app without a Mac: input drives `demo`, a pretend Mac
+    /// drawn on the phone, and nothing touches the network.
+    @Published private(set) var isDemo = false
+    let demo = DemoMac()
+    private var disconnectedBeforeDemo = false
+
     private var browser: NWBrowser?
     private var control: NWConnection?
     private var motion: NWConnection?
@@ -150,6 +156,14 @@ final class TouchpadClient: ObservableObject {
     }
 
     private func updateHosts(_ results: Set<NWBrowser.Result>) {
+        #if DEBUG
+        if LaunchFlags.sampleHosts {
+            hosts = ["MacBook Pro", "Mac mini"].map {
+                GlideHost(id: $0, name: $0, endpoint: .service(name: $0, type: GlideService.type, domain: "local.", interface: nil))
+            }
+            return
+        }
+        #endif
         hosts = results.compactMap { result in
             guard case let .service(name, _, _, _) = result.endpoint else { return nil }
             return GlideHost(id: name, name: name, endpoint: result.endpoint)
@@ -223,8 +237,21 @@ final class TouchpadClient: ObservableObject {
         }
     }
 
+    func startDemo() {
+        disconnectedBeforeDemo = userDisconnected
+        userDisconnected = true   // don't reconnect underneath the demo
+        retryTask?.cancel()
+        browseRestart?.cancel()
+        tearDown()
+        stopBrowsing()
+        demo.reset()
+        isDemo = true
+        connection = .connected("Demo Mac")
+    }
+
     func disconnect() {
-        userDisconnected = true
+        userDisconnected = isDemo ? disconnectedBeforeDemo : true
+        isDemo = false
         retryTask?.cancel()
         tearDown()
         connection = .disconnected
@@ -360,6 +387,7 @@ final class TouchpadClient: ObservableObject {
     /// Fire-and-forget send. Movement happens up to 120 times a second, so we
     /// never await completion here.
     func send(_ message: GlideMessage) {
+        if isDemo { demo.handle(message); return }
         switch message {
         case let .move(dx, dy, t):
             guard let (x, y) = moveQuantizer.quantize(dx: dx, dy: dy) else { return }

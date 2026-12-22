@@ -2,9 +2,9 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-	<!-- Glide injects system-wide pointer and keyboard events, which the App
-	     Sandbox forbids. This is a developer-tool utility distributed outside
-	     the Mac App Store, so the sandbox is intentionally disabled. -->
+	<!-- Posting input events works in the sandbox, but Sparkle updates and the
+	     relaunch after the permission is granted are set up for a normal app.
+	     Glide ships outside the Mac App Store, so the sandbox stays off. -->
 	<key>com.apple.security.app-sandbox</key>
 	<false/>
 	<key>com.apple.security.network.server</key>

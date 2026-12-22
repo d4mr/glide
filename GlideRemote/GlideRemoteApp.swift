@@ -44,6 +44,12 @@ struct RootView: View {
             // Back in front: pick the last Mac up again.
             if phase == .active { client.resume() }
         }
+        #if DEBUG
+        .onAppear {
+            DemoReel.reset = { client.demo.reset() }
+            if LaunchFlags.demo { client.startDemo() }
+        }
+        #endif
         .onChange(of: client.isConnected, initial: true) { _, connected in
             // A trackpad shouldn't dim and lock mid-use.
             UIApplication.shared.isIdleTimerDisabled = connected

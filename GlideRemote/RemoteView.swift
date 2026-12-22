@@ -37,6 +37,11 @@ struct ConnectedView: View {
             ModeSwitcher(selection: $mode)
                 .padding(.horizontal, 16)
 
+            if client.isDemo {
+                DemoMacView(mac: client.demo)
+                    .padding(.horizontal, 16)
+            }
+
             // A custom slide container instead of a swipeable TabView. The
             // trackpad needs every horizontal gesture for the cursor, so there
             // is deliberately no swipe-to-page — modes switch only via the
@@ -64,6 +69,9 @@ struct ConnectedView: View {
             KeyboardCapture(isActive: $keyboardActive, send: sendKeyboard)
                 .frame(width: 0, height: 0)
         )
+        #if DEBUG
+        .onAppear { if LaunchFlags.remote { mode = .remote; client.send(.media(.playPause)) } }
+        #endif
         .onChange(of: mode) { _, newMode in
             if newMode != .trackpad { keyboardActive = false }
         }
@@ -212,8 +220,8 @@ private struct TrackpadPane: View {
                             .foregroundStyle(.white.opacity(0.56))
                     }
                     .multilineTextAlignment(.center)
-                    .opacity(touching ? 0 : 1)
-                    .animation(touching ? .easeOut(duration: 0.12) : .easeIn(duration: 0.3).delay(0.25),
+                    .opacity(touching ? 0 : 0.72)
+                    .animation(touching ? .easeOut(duration: 0.14) : .easeIn(duration: 0.55).delay(1.1),
                                value: touching)
                     Color.clear
                 }

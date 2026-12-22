@@ -27,8 +27,8 @@ the phone reconnects by itself.
 
 ## Install
 
-- **Mac**: download `Glide-<version>.dmg` from [Releases](../../releases),
-  open it and drag Glide to Applications. It is
+- **Mac**: download it from [glide.d4mr.com](https://glide.d4mr.com) or
+  [Releases](../../releases), open it and drag Glide to Applications. It is
   signed with a Developer ID and notarized by Apple, and updates itself
   (Sparkle) from this repo's releases.
 - **iPhone**: TestFlight for now, App Store soon. Or build it yourself (below).
@@ -157,7 +157,8 @@ Shared/      GlideProtocol.swift   wire format (both apps)
              GlideSecurity.swift   TLS/DTLS pairing parameters
              AppIcon.icon          shared vector artwork
 GlideHost/   macOS menu-bar app    server, motion engine, acceleration, injection
-GlideRemote/ iOS app               trackpad, keyboard, remote, discovery
+GlideRemote/ iOS app               trackpad, keyboard, remote, discovery, demo
+site/        glide.d4mr.com        landing page, privacy policy, help
 Tools/       release.sh            macOS release script
 ```
 
@@ -170,9 +171,18 @@ Tools/       release.sh            macOS release script
   fails the handshake. Changing the code disconnects everyone.
 - **Local only.** Glide talks only to devices on your local network and sends
   nothing to the internet.
-- **Not sandboxed (Mac).** Synthesizing system-wide input is incompatible with
-  the App Sandbox, so the host runs unsandboxed. It asks only for the right to
-  post input events, not full Accessibility.
+- **Nothing collected.** No analytics, no accounts, no third-party SDKs on the
+  phone. The full policy is at [glide.d4mr.com/privacy](https://glide.d4mr.com/privacy).
+- **Not sandboxed (Mac), for now.** Posting input events, reading the trackpad's
+  curves and accepting connections all work inside the App Sandbox (checked on
+  macOS 27.3), but self-updating with Sparkle and the relaunch after the
+  permission is granted are built for a normal app. The host asks only for the
+  right to post input events, not full Accessibility.
+
+## Credits
+
+The trackpad's dot field is inspired by
+[Receptor](https://github.com/flewgg/Receptor) (MIT, © 2026 Flew).
 
 ## Roadmap
 

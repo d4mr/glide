@@ -94,10 +94,16 @@ final class TouchpadUIView: UIView {
     /// idles at 60 Hz on a screen where nothing animates.
     private var frameLink: CADisplayLink?
 
+    /// Reactive Metal dot-matrix visualizer driven directly from raw touches.
+    private let fieldView = TouchFieldView()
+
     override init(frame: CGRect) {
         super.init(frame: frame)
         isMultipleTouchEnabled = true
         backgroundColor = .clear
+        fieldView.frame = bounds
+        fieldView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(fieldView)
     }
 
     @available(*, unavailable)
@@ -163,6 +169,7 @@ final class TouchpadUIView: UIView {
         maxTouchCount = max(maxTouchCount, active.count)
         lastSingle = active.first?.location(in: self) ?? .zero
         lastCentroid = centroid(of: active)
+        fieldView.ingest(touches: active, at: event?.timestamp ?? now())
     }
 
     override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -237,10 +244,12 @@ final class TouchpadUIView: UIView {
             }
         }
         flush?()
+        fieldView.ingest(touches: active, at: event?.timestamp ?? now())
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
         let remaining = activeTouches(event)
+        fieldView.ingest(touches: remaining, at: event?.timestamp ?? now())
         guard remaining.isEmpty else {
             // Some fingers are still down — re-baseline so the next delta is clean.
             lastSingle = remaining.first?.location(in: self) ?? lastSingle
@@ -296,6 +305,7 @@ final class TouchpadUIView: UIView {
         if didSendScroll {
             send?(.scrollEnd(t: stamp(event)))
         }
+        fieldView.cancelTouches(at: event?.timestamp ?? now())
         endGesture()
     }
 
@@ -320,4 +330,18 @@ final class TouchpadUIView: UIView {
         super.willMove(toWindow: newWindow)
         if newWindow == nil { stopFrameLink() }
     }
+
+    #if DEBUG
+    private var reel: DemoReel?
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        reel?.stop()
+        reel = nil
+        guard LaunchFlags.reel, window != nil else { return }
+        reel = DemoReel(field: fieldView, send: { [weak self] in self?.send?($0) },
+                        contact: { [weak self] in self?.onContact?($0) },
+                        onLoop: { DemoReel.reset?() })
+    }
+    #endif
 }

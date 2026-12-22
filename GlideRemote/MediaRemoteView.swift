@@ -21,6 +21,13 @@ struct MediaPane: View {
             Spacer(minLength: 0)
         }
         .padding(.top, 6)
+        #if DEBUG
+        .task {
+            guard LaunchFlags.remote else { return }
+            try? await Task.sleep(for: .seconds(1))
+            isPlaying = true
+        }
+        #endif
     }
 
     // MARK: Artwork / visualizer
