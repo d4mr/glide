@@ -25,7 +25,17 @@ struct ConnectedView: View {
     /// then release, like Sticky Keys on a Mac.
     @State private var modifiers: GlideModifiers = []
 
+    /// Screenshots show the app as it looks with a real Mac.
+    private var hidesDemoMac: Bool {
+        #if DEBUG
+        LaunchFlags.connected
+        #else
+        false
+        #endif
+    }
+
     private var hostName: String {
+        if hidesDemoMac { return "MacBook Pro" }
         if case let .connected(name) = client.connection { return name }
         return "Mac"
     }
@@ -37,7 +47,7 @@ struct ConnectedView: View {
             ModeSwitcher(selection: $mode)
                 .padding(.horizontal, 16)
 
-            if client.isDemo {
+            if client.isDemo, !hidesDemoMac {
                 DemoMacView(mac: client.demo)
                     .padding(.horizontal, 16)
             }

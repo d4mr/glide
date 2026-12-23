@@ -7,6 +7,7 @@
 //
 //      xcrun simctl launch booted com.d4mr.glide -demo -reel
 //      … -demo -mode remote
+//      … add -connected to leave out the pretend Mac
 //
 
 #if DEBUG
@@ -18,6 +19,8 @@ enum LaunchFlags {
     static let reel = arguments.contains("-reel")
     /// List made-up Macs instead of whatever is on this network.
     static let sampleHosts = arguments.contains("-sample-hosts")
+    /// The demo, looking like a connected Mac: no pretend desktop.
+    static let connected = arguments.contains("-connected")
     static let remote = arguments.contains("remote")
 }
 
