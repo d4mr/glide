@@ -166,28 +166,29 @@ private struct VolumeButton: View {
 private struct Equalizer: View {
     let active: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var phase = false
     private let heights: [CGFloat] = [0.16, 0.42, 0.73, 0.5, 1, 0.84, 0.36, 0.64, 0.25]
 
+    // Heights come from the clock, not a repeatForever animation, which keeps running after a pause.
     var body: some View {
-        HStack(alignment: .center, spacing: 5) {
-            ForEach(heights.indices, id: \.self) { i in
-                Capsule()
-                    .fill(.white)
-                    .frame(width: 6, height: barHeight(i))
-                    .animation(
-                        reduceMotion || !active ? nil : .easeInOut(duration: 0.4 + Double(i) * 0.04)
-                        .repeatForever(autoreverses: true),
-                        value: phase)
+        TimelineView(.animation(paused: !active || reduceMotion)) { context in
+            HStack(alignment: .center, spacing: 5) {
+                ForEach(heights.indices, id: \.self) { i in
+                    Capsule()
+                        .fill(.white)
+                        .frame(width: 6, height: barHeight(i, at: context.date))
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: active)
+                }
             }
         }
         .frame(height: 76)
-        .onChange(of: active, initial: true) { _, playing in phase = playing }
     }
 
-    private func barHeight(_ i: Int) -> CGFloat {
-        guard active else { return 14 + 52 * heights[i] }
+    private func barHeight(_ i: Int, at date: Date) -> CGFloat {
         let base = heights[i]
-        return phase ? 18 + base * 56 : 18 + (1 - base) * 56
+        guard active else { return 14 + 52 * base }
+        guard !reduceMotion else { return 18 + 56 * base }
+        let sweep = 0.4 + Double(i) * 0.04
+        let mix = (1 - cos(date.timeIntervalSinceReferenceDate * .pi / sweep)) / 2
+        return 18 + 56 * (base + (1 - 2 * base) * mix)
     }
 }

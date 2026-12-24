@@ -39,7 +39,9 @@ PRIVATE
 
 Glide needs the free Glide app on your Mac (macOS 14 or later), from glide.d4mr.com. No Mac nearby? Try the demo built into the app.
 
-**What's new** First release.
+Hand: 3D scan by Digital Reality Lab (www.digitalrealitylab.com)
+
+**What's new** The bars in the remote now stop moving when your music is paused.
 
 - Category: Utilities. Secondary: Productivity
 - Price: Free
@@ -50,7 +52,7 @@ Glide needs the free Glide app on your Mac (macOS 14 or later), from glide.d4mr.
 - Privacy answers: Data Not Collected
 - Age rating: "None" / "No" throughout
 - Encryption: already answered in Info.plist (only Apple's built-in TLS)
-- EU trader status: the account holder has to answer this one
+- EU trader status: not a trader (free, open source)
 
 ## Notes for App Review
 
@@ -62,4 +64,4 @@ Glide needs the free Glide app on your Mac (macOS 14 or later), from glide.d4mr.
 >
 > No account or sign-in. Nothing leaves the local network.
 
-Screenshots: `iphone-6.9/` (1320 × 2868) and `ipad-13/` (2064 × 2752).
+Screenshots: `iphone-6.9/` (1320 × 2868), `iphone-6.3/` (1206 × 2622) and `ipad-13/` (2064 × 2752).

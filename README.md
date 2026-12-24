@@ -31,7 +31,8 @@ the phone reconnects by itself.
   [Releases](../../releases), open it and drag Glide to Applications. It is
   signed with a Developer ID and notarized by Apple, and updates itself
   (Sparkle) from this repo's releases.
-- **iPhone**: on its way to the App Store. For now, build it yourself (below).
+- **iPhone and iPad**: download it from the
+  [App Store](https://apps.apple.com/app/id6850888997).
 
 On first launch the Mac asks to let Glide control the computer. On macOS 27
 this shows up as **System & App Protection Override**: choose **Override
