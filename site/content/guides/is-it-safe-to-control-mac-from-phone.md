@@ -12,7 +12,7 @@ We make [Glide](/), so below we answer each question for our own app, weak point
 
 :::answers
 Is the connection encrypted? | Yes. | TLS for clicks and keys, DTLS for movement.
-Can a stranger on my Wi-Fi connect? | Not without the code. | It’s six digits, in your Mac’s menu.
+Can a stranger on my Wi-Fi connect? | Not without the code. | It’s six digits, in your Mac’s menu. After five wrong ones, they have to wait.
 Does anything go through a server? | No. | The phone talks straight to the Mac.
 Does it need an account? | No. | There’s nothing to sign up for.
 Can I read the code? | Yes. | [All of it](https://github.com/d4mr/glide) is public.

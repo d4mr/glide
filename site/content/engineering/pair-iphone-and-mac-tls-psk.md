@@ -61,7 +61,8 @@ So be sensible about it:
 
 - Generate the code at random. Don’t let people choose it.
 - Make it easy to replace. In Glide, a new code disconnects every phone.
-- Limit failed attempts where you can.
+- Limit wrong codes. Glide gives each device five, then one more every 30 seconds, with a second limit shared by everyone who hasn’t paired.
+- Limit them on UDP too. When we tested ours, a wrong code failed at once over TLS, but over DTLS the Mac just went quiet, so there was no failure to count. Glide only opens its DTLS channel to a phone that’s already connected over TLS.
 - If your app protects something valuable, use a proper password-authenticated key exchange, or swap long random keys during pairing and stop using the code.
 
 ## Questions

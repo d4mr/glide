@@ -1,13 +1,30 @@
 <div align="center">
 
+<a href="https://glide.d4mr.com"><img src=".github/readme/hero.webp" width="880" alt="Glide on an iPhone in front of a MacBook. A finger’s trail on the phone carries on as the pointer on the Mac."></a>
+
 # Glide
 
 **Turn your iPhone into a trackpad for your Mac.**
 
-Point, click, scroll, and type over Wi-Fi. It feels like the built-in trackpad
-because it uses the built-in trackpad's own acceleration curve.
+Point, click, scroll and type from the phone in your hand. It feels like the
+built-in trackpad because it uses the built-in trackpad's own acceleration curve.
 
-`SwiftUI` · `Network.framework` · `CoreGraphics` · MIT licensed
+<a href="https://apps.apple.com/app/id6850888997"><img src=".github/readme/app-store.svg" height="48" alt="Download on the App Store"></a>&nbsp;&nbsp;
+<a href="https://glide.d4mr.com/download/mac"><img src=".github/readme/mac.svg" height="48" alt="Download Glide for Mac"></a>
+
+[![Latest Mac release](https://img.shields.io/github/v/release/d4mr/glide?label=Mac&color=0909fc)](https://github.com/d4mr/glide/releases/latest)
+[![App Store version](https://img.shields.io/itunes/v/6850888997?label=iPhone%20and%20iPad&color=0909fc)](https://apps.apple.com/app/id6850888997)
+[![macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-555)](#requirements)
+[![iOS 17 or later](https://img.shields.io/badge/iOS-17%2B-555)](#requirements)
+[![MIT license](https://img.shields.io/github/license/d4mr/glide?label=license&color=555)](LICENSE)
+
+[Website](https://glide.d4mr.com) · [Set-up guide](https://glide.d4mr.com/guides/use-iphone-as-trackpad-for-mac) · [All guides](https://glide.d4mr.com/guides) · [Compare with other apps](https://glide.d4mr.com/compare) · [How it was built](https://glide.d4mr.com/engineering)
+
+<img src=".github/readme/spaces.webp" width="19%" alt="Your iPhone, now a trackpad: three fingers on the glowing dots">
+<img src=".github/readme/scroll.webp" width="19%" alt="Two fingers to scroll">
+<img src=".github/readme/mission-control.webp" width="19%" alt="Three fingers up to see every window">
+<img src=".github/readme/remote.webp" width="19%" alt="Pause what’s playing from the couch">
+<img src=".github/readme/find.webp" width="19%" alt="Finds your Mac by itself">
 
 </div>
 
@@ -33,11 +50,6 @@ the phone reconnects by itself.
   (Sparkle) from this repo's releases.
 - **iPhone and iPad**: download it from the
   [App Store](https://apps.apple.com/app/id6850888997).
-
-More help: [set-up guide](https://glide.d4mr.com/guides/use-iphone-as-trackpad-for-mac),
-[all guides](https://glide.d4mr.com/guides),
-[comparisons with other apps](https://glide.d4mr.com/compare) and
-[how it was built](https://glide.d4mr.com/engineering).
 
 On first launch the Mac asks to let Glide control the computer. On macOS 27
 this shows up as **System & App Protection Override**: choose **Override
@@ -108,6 +120,10 @@ release. The script header lists what the release Mac needs.
 
 ## Gestures
 
+<div align="center">
+<img src="site/public/img/art/gestures.svg" width="720" alt="A hand on a phone running Glide, showing the trackpad gestures">
+</div>
+
 | Gesture                       | Action                 |
 | ----------------------------- | ---------------------- |
 | One finger move               | Move pointer           |
@@ -155,6 +171,8 @@ release. The script header lists what the release Mac needs.
   (`_glide-nearby._tcp`) only while it isn't on Wi-Fi itself, or for a minute
   after you open its menu with no phone connected. The phone looks for them
   after two seconds without a connection. A hotspot counts as a shared network.
+  A direct link sleeps within seconds of going quiet, so the Mac keeps a
+  trickle of traffic on it while a phone is connected.
 - **Now Playing** (`GlideHost/NowPlaying.swift`). macOS only tells Apple's own
   programs what's playing, so the Mac asks through `osascript`, and only while
   a phone has the Remote tab open. If that ever stops working, the phone shows
@@ -188,6 +206,9 @@ AppStore/    listing.md            App Store text, review notes, screenshots
   top (`TLS_ECDHE_PSK_WITH_CHACHA20_POLY1305_SHA256`), so recorded traffic
   can't be decrypted later even with the code. A device without the code
   fails the handshake. Changing the code disconnects everyone.
+- **Guessing is slow** (`GlideHost/WrongCodeLimit.swift`). A device gets five
+  wrong codes, then one more every 30 seconds, and all devices that haven't
+  paired share a second limit.
 - **Local only.** Glide talks only to devices on your local network or right
   next to it, and sends nothing to the internet.
 - **Nothing collected.** No analytics, no accounts, no third-party SDKs on the
