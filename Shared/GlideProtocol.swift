@@ -142,6 +142,9 @@ public enum GlideMessage: Sendable, Equatable {
     case watchMedia(Bool)
     /// Host → remote: what's playing, or nil if the Mac can't tell.
     case nowPlaying(GlideNowPlaying?)
+    /// Host → remote, on a direct link only: keeps the radios awake. Remotes
+    /// from before it existed skip it.
+    case heartbeat
 
     // MARK: Tags
 
@@ -154,7 +157,7 @@ public enum GlideMessage: Sendable, Equatable {
         case bind = 0x31
         // Variable size (≥ 0x80): tag, u8 payload length, payload.
         case text = 0x80, shortcut = 0x81, hello = 0x82, welcome = 0x83
-        case watchMedia = 0x84, nowPlaying = 0x85
+        case watchMedia = 0x84, nowPlaying = 0x85, heartbeat = 0x86
 
         /// Total size including the tag, for fixed-size messages.
         var fixedSize: Int? {
@@ -164,7 +167,7 @@ public enum GlideMessage: Sendable, Equatable {
                  .clickLeft, .clickRight: return 1
             case .media, .bind: return 2
             case .scrollEnd, .key: return 3
-            case .text, .shortcut, .hello, .welcome, .watchMedia, .nowPlaying: return nil
+            case .text, .shortcut, .hello, .welcome, .watchMedia, .nowPlaying, .heartbeat: return nil
             }
         }
     }
@@ -222,6 +225,8 @@ public extension GlideMessage {
                 }
             }
             data.appendVariable(.nowPlaying, payload)
+        case .heartbeat:
+            data.appendVariable(.heartbeat, [])
         }
     }
 
@@ -337,6 +342,7 @@ private extension GlideMessage {
         case .clickLeft:  return .click(.left)
         case .clickRight: return .click(.right)
         case .bind:       return .bind(session: b[0])
+        case .heartbeat:  return .heartbeat
         case .media:
             return GlideMediaKey(rawValue: b[0]).map { .media($0) }
         case .key:

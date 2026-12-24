@@ -112,6 +112,7 @@ struct HostPanel: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(connectionTitle).font(.subheadline.weight(.semibold))
                 Text(connectionSubtitle).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
             Spacer()
         }
@@ -170,6 +171,8 @@ struct HostPanel: View {
 
     private var connectionSubtitle: String {
         switch server.state {
+        case .advertising where server.refusing:
+            return "Too many wrong codes. Wait a minute, then try again."
         case .advertising: return "Other phones can join with the code"
         case .failed:      return "Tap to retry"
         case .idle:        return "Glide is off"

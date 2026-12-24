@@ -83,6 +83,7 @@ final class TouchpadClient: ObservableObject {
     private var pendingPasscode = ""
     private var currentHost: GlideHost?
     private var connectTimeout: Task<Void, Never>?
+    private var heartbeatTask: Task<Void, Never>?
 
     // Auto-reconnect.
     private var userDisconnected = false
@@ -318,6 +319,7 @@ final class TouchpadClient: ObservableObject {
 
     private func tearDown() {
         connectTimeout?.cancel()
+        heartbeatTask?.cancel(); heartbeatTask = nil
         control?.cancel(); control = nil
         motion?.cancel(); motion = nil
         motionReady = false
@@ -376,10 +378,32 @@ final class TouchpadClient: ObservableObject {
         autoAttempts = 0
         UserDefaults.standard.set(pendingPasscode, forKey: passcodeKey)
         UserDefaults.standard.set(host.name, forKey: hostKey)
-        stopBrowsing()
+        if host.nearby { keepNearbyAwake() } else { stopBrowsing() }
         Haptics.connected()
         if watchesMedia { askForMedia() }
         openMotionChannel(session: session, port: motionPort)
+    }
+
+    /// iOS lets peer-to-peer Wi-Fi sleep when nothing needs it, and the Mac
+    /// then can't reach us: the link used to drop 10 s after the last touch.
+    /// Browsing holds the radio on, and the traffic keeps it attentive. The
+    /// Mac ignores a `bind` for a session it already knows.
+    private func keepNearbyAwake() {
+        nearbyStart?.cancel()
+        browser?.cancel()
+        browser = nil
+        found = []
+        isScanning = false
+        heartbeatTask?.cancel()
+        heartbeatTask = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 100_000_000)
+                guard let self, !Task.isCancelled else { return }
+                if self.motionReady {
+                    self.motion?.send(content: GlideMessage.bind(session: self.bindSession).wire, completion: .idempotent)
+                }
+            }
+        }
     }
 
     private nonisolated func receiveControl(on conn: NWConnection) {

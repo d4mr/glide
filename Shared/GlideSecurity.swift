@@ -33,6 +33,12 @@ enum GlideSecurity {
         tcp.keepaliveIdle = 4
         tcp.keepaliveInterval = 2
         tcp.keepaliveCount = 3
+        if nearby {
+            // A direct link can go quiet for a few seconds while the radios
+            // find each other again. Wait longer before giving up on it.
+            tcp.keepaliveCount = 8
+            tcp.connectionDropTime = 20
+        }
         let params = NWParameters(tls: tlsOptions(passcode: passcode, version: .TLSv12), tcp: tcp)
         return tuned(params, nearby: nearby)
     }

@@ -188,7 +188,7 @@ final class MotionEngine: @unchecked Sendable {
             playout.push(source: session, kind: .scroll, dx: Double(dx), dy: Double(dy),
                          stamp: t, arrival: arrival, recordClock: newestInPacket) { accel.gain(dx: $0, dy: $1, span: $2) }
             startTicking()
-        case .bind, .hello, .welcome:
+        case .bind, .hello, .welcome, .heartbeat:
             break
         default:
             // A discrete event: finish this phone's pending motion first, so a

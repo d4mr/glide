@@ -36,6 +36,8 @@ final class TouchpadServer: ObservableObject {
 
     @Published private(set) var state: State = .idle
     @Published private(set) var remotes: [ConnectedRemote] = []
+    /// Connections were turned away in the last minute after too many wrong codes.
+    @Published private(set) var refusing = false
     /// Human-readable name advertised to remotes (the Mac's name by default).
     @Published var hostName: String = Host.current().localizedName ?? "Mac"
     /// Six-digit code a remote must enter to pair. Persisted so it's stable
@@ -65,7 +67,10 @@ final class TouchpadServer: ObservableObject {
     private var menuInUse = false
     private var menuTimeout: Task<Void, Never>?
     private var smoothingTask: Task<Void, Never>?
+    private var heartbeatTask: Task<Void, Never>?
     private var sessions: [UInt8: Session] = [:]
+    private var wrongCodes = WrongCodeLimit()
+    private var refusingTask: Task<Void, Never>?
     /// Held while any phone is connected: a menu-bar app with no windows
     /// is fair game for App Nap, which would coalesce its socket and timer
     /// wake-ups.
@@ -82,8 +87,10 @@ final class TouchpadServer: ObservableObject {
         var name = "iPhone"
         var greeted = false
         var watchesMedia = false
-        init(id: UInt8, control: NWConnection, nearby: Bool) {
-            self.id = id; self.control = control; self.nearby = nearby
+        /// Held until we know whether the code was right.
+        var attempt: WrongCodeLimit.Try?
+        init(id: UInt8, control: NWConnection, nearby: Bool, attempt: WrongCodeLimit.Try) {
+            self.id = id; self.control = control; self.nearby = nearby; self.attempt = attempt
         }
     }
 
@@ -129,7 +136,7 @@ final class TouchpadServer: ObservableObject {
         }
     }
 
-    deinit { smoothingTask?.cancel(); menuTimeout?.cancel(); pathMonitor.cancel() }
+    deinit { smoothingTask?.cancel(); heartbeatTask?.cancel(); refusingTask?.cancel(); menuTimeout?.cancel(); pathMonitor.cancel() }
 
     private func refreshSmoothing() {
         guard !remotes.isEmpty else { return }
@@ -215,6 +222,27 @@ final class TouchpadServer: ObservableObject {
             updateNearby()
         } catch {
             state = .failed(error.localizedDescription)
+        }
+    }
+
+    /// Peer-to-peer Wi-Fi goes to sleep about two seconds after the last
+    /// packet, and an idle phone then stops answering altogether, so the
+    /// keepalive would drop it 10 s after the last touch. Steady traffic while
+    /// a phone is connected that way keeps the link up.
+    private func updateHeartbeat() {
+        guard sessions.values.contains(where: { $0.nearby && $0.greeted }) else {
+            heartbeatTask?.cancel(); heartbeatTask = nil
+            return
+        }
+        guard heartbeatTask == nil else { return }
+        heartbeatTask = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self else { return }
+                for session in self.sessions.values where session.nearby && session.greeted {
+                    session.control.send(content: GlideMessage.heartbeat.wire, completion: .idempotent)
+                }
+                try? await Task.sleep(for: .milliseconds(200), tolerance: .milliseconds(50))
+            }
         }
     }
 
@@ -311,6 +339,10 @@ final class TouchpadServer: ObservableObject {
         let code = GlideSecurity.generatePasscode()
         UserDefaults.standard.set(code, forKey: passcodeKey)
         passcode = code
+        // Guesses at the old code say nothing about the new one.
+        wrongCodes = WrongCodeLimit()
+        refusingTask?.cancel()
+        refusing = false
         if listener != nil || motionListener != nil {
             stop()
             start()
@@ -346,19 +378,57 @@ final class TouchpadServer: ObservableObject {
     // MARK: - Control sessions
 
     private func accept(_ connection: NWConnection, nearby: Bool = false) {
+        guard let attempt = wrongCodes.begin(from: connection.endpoint.address,
+                                             now: ProcessInfo.processInfo.systemUptime) else {
+            connection.cancel()
+            showRefusing()
+            return
+        }
         let id = allocateSessionID()
-        let session = Session(id: id, control: connection, nearby: nearby)
+        let session = Session(id: id, control: connection, nearby: nearby, attempt: attempt)
         sessions[id] = session
 
         connection.stateUpdateHandler = { [weak self] state in
             switch state {
-            case .failed, .cancelled:
+            case .ready:
+                Task { @MainActor in self?.codeWasRight(id, connection) }
+            case let .failed(error):
+                Task { @MainActor in self?.drop(id, connection, error: error) }
+            case .cancelled:
                 Task { @MainActor in self?.drop(id, connection) }
             default: break
             }
         }
         connection.start(queue: queue)
         receiveControl(on: connection, id: id)
+
+        // A connection that never finishes its handshake would hold its try
+        // for good.
+        queue.asyncAfter(deadline: .now() + 15) { [weak self] in
+            Task { @MainActor in
+                guard let self, let session = self.sessions[id], session.control === connection,
+                      session.attempt != nil else { return }
+                self.drop(id, connection)
+            }
+        }
+    }
+
+    private func codeWasRight(_ id: UInt8, _ connection: NWConnection) {
+        guard let session = sessions[id], session.control === connection,
+              let attempt = session.attempt else { return }
+        wrongCodes.succeeded(attempt)
+        session.attempt = nil
+    }
+
+    private func showRefusing() {
+        if !refusing { NSLog("Glide: too many wrong codes, turning connections away") }
+        refusing = true
+        refusingTask?.cancel()
+        refusingTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(60))
+            guard !Task.isCancelled else { return }
+            self?.refusing = false
+        }
     }
 
     private func allocateSessionID() -> UInt8 {
@@ -374,7 +444,7 @@ final class TouchpadServer: ObservableObject {
             // Already on the input queue: decode and inject without a hop.
             if let data, !data.isEmpty { self.engine.ingestControl(data, session: id) }
             if isComplete || error != nil {
-                Task { @MainActor in self.drop(id, connection) }
+                Task { @MainActor in self.drop(id, connection, error: error) }
                 return
             }
             self.receiveControl(on: connection, id: id)
@@ -407,8 +477,10 @@ final class TouchpadServer: ObservableObject {
         if sessions.values.contains(where: \.watchesMedia) { nowPlaying.start() } else { nowPlaying.stop() }
     }
 
-    private func drop(_ id: UInt8, _ connection: NWConnection) {
+    private func drop(_ id: UInt8, _ connection: NWConnection, error: NWError? = nil) {
         guard let session = sessions[id], session.control === connection else { return }
+        if let attempt = session.attempt, !WrongCodeLimit.isWrongCode(error) { wrongCodes.giveBack(attempt) }
+        session.attempt = nil
         sessions[id] = nil
         close(session)
         publishRemotes()
@@ -438,6 +510,7 @@ final class TouchpadServer: ObservableObject {
         }
         remotes = list
         updateNearby()
+        updateHeartbeat()
         updateNowPlaying()
         if sessions.isEmpty, let held = activity {
             ProcessInfo.processInfo.endActivity(held)
@@ -452,6 +525,14 @@ final class TouchpadServer: ObservableObject {
     // MARK: - Motion channel
 
     private func acceptMotion(_ connection: NWConnection) {
+        // DTLS ignores a wrong code without failing, so guesses here couldn't
+        // be counted. Only a phone that already got in with the code may open
+        // this channel.
+        let address = connection.endpoint.address
+        guard sessions.values.contains(where: { $0.greeted && $0.control.endpoint.address == address }) else {
+            connection.cancel()
+            return
+        }
         // Unbound until its first datagram names a live session.
         connection.stateUpdateHandler = { state in
             if case .failed = state { connection.cancel() }

@@ -25,6 +25,7 @@ final class GlideProtocolTests: XCTestCase {
             .welcome(name: "MacBook Pro", session: 7, motionPort: 54321),
             .watchMedia(true),
             .watchMedia(false),
+            .heartbeat,
             .nowPlaying(nil),
             .nowPlaying(GlideNowPlaying(playing: false)),
             .nowPlaying(GlideNowPlaying(playing: true, title: "Café \"Live\"", artist: "Björk", app: "Music")),

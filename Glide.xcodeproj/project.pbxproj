@@ -13,6 +13,7 @@
 		FF0000000000000000000021 /* GlideProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/GlideProtocol.swift; sourceTree = SOURCE_ROOT; };
 		FF0000000000000000000022 /* MotionPlayout.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlideHost/MotionPlayout.swift; sourceTree = SOURCE_ROOT; };
 		FF0000000000000000000027 /* HeldModifiers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlideHost/HeldModifiers.swift; sourceTree = SOURCE_ROOT; };
+		FF0000000000000000000028 /* WrongCodeLimit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlideHost/WrongCodeLimit.swift; sourceTree = SOURCE_ROOT; };
 		FF0000000000000000000023 /* TrackpadAcceleration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlideHost/TrackpadAcceleration.swift; sourceTree = SOURCE_ROOT; };
 		FF0000000000000000000024 /* GlideSecurity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shared/GlideSecurity.swift; sourceTree = SOURCE_ROOT; };
 		FF0000000000000000000025 /* TouchField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GlideRemote/TouchField.swift; sourceTree = SOURCE_ROOT; };
@@ -47,6 +48,7 @@
 		FF0000000000000000000031 /* GlideProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000021 /* GlideProtocol.swift */; };
 		FF0000000000000000000032 /* MotionPlayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000022 /* MotionPlayout.swift */; };
 		FF0000000000000000000037 /* HeldModifiers.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000027 /* HeldModifiers.swift */; };
+		FF0000000000000000000038 /* WrongCodeLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000028 /* WrongCodeLimit.swift */; };
 		FF0000000000000000000033 /* TrackpadAcceleration.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000023 /* TrackpadAcceleration.swift */; };
 		FF0000000000000000000034 /* GlideSecurity.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000024 /* GlideSecurity.swift */; };
 		FF0000000000000000000035 /* TouchField.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF0000000000000000000025 /* TouchField.swift */; };
@@ -250,6 +252,7 @@
 				FF0000000000000000000031 /* GlideProtocol.swift in Sources */,
 				FF0000000000000000000032 /* MotionPlayout.swift in Sources */,
 				FF0000000000000000000037 /* HeldModifiers.swift in Sources */,
+				FF0000000000000000000038 /* WrongCodeLimit.swift in Sources */,
 				FF0000000000000000000033 /* TrackpadAcceleration.swift in Sources */,
 				FF0000000000000000000034 /* GlideSecurity.swift in Sources */,
 				FF0000000000000000000035 /* TouchField.swift in Sources */,
@@ -315,7 +318,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 9QP4FT89XV;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GlideHost/Info.plist;
@@ -325,7 +328,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.d4mr.glide.mac;
 				PRODUCT_NAME = Glide;
 				SDKROOT = macosx;
@@ -341,7 +344,7 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 9QP4FT89XV;
 				COMBINE_HIDPI_IMAGES = YES;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = GlideHost/Info.plist;
@@ -351,7 +354,7 @@
 					"@executable_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.4;
+				MARKETING_VERSION = 1.4.1;
 				PRODUCT_BUNDLE_IDENTIFIER = com.d4mr.glide.mac;
 				PRODUCT_NAME = Glide;
 				SDKROOT = macosx;
