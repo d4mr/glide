@@ -17,3 +17,15 @@ xcuserdata/
 *.dSYM.zip
 *.dSYM
 .design/
+
+# Written by site/pages.ts
+/site/guides/
+/site/compare/
+/site/engineering/
+/site/guides.html
+/site/compare.html
+/site/engineering.html
+/site/public/sitemap.xml
+/site/public/robots.txt
+/site/public/llms.txt
+/site/public/llms-full.txt

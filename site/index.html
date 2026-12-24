@@ -3,9 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Glide: your iPhone, now a trackpad</title>
+<title>Glide: use your iPhone as a trackpad for your Mac, free</title>
 <meta name="description" content="Glide turns your iPhone into a multi-touch trackpad, keyboard and media remote for your Mac. Free, open source, and nothing leaves your network.">
 <meta name="theme-color" content="#0909fc">
+<meta name="apple-itunes-app" content="app-id=6850888997">
 <link rel="canonical" href="https://glide.d4mr.com/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Glide: your iPhone, now a trackpad">
@@ -23,7 +24,7 @@
   <canvas class="sky" aria-hidden="true"></canvas>
   <header class="nav">
   <a class="brand" href="/"><img src="/glider-white.svg" alt="" width="30" height="30">Glide</a>
-  <nav aria-label="Main"><a href="/support">Help</a><a href="https://github.com/d4mr/glide">GitHub</a></nav>
+  <nav aria-label="Main"><a href="/guides">Guides</a><a href="/compare">Compare</a><a href="/support">Help</a><a href="https://github.com/d4mr/glide">GitHub</a></nav>
 </header>
   <main class="lede">
     <div class="pitch">
@@ -31,9 +32,9 @@
       <p>Move, scroll, swipe and type on your Mac from the phone in your hand. It feels just like the trackpad your Mac came with.</p>
       <div class="actions">
         <a class="button" href="/download/mac">Download for Mac</a>
-        <a class="quiet" href="#iphone">Get the iPhone app</a>
+        <a class="button ghost" href="https://apps.apple.com/app/id6850888997">Get it for iPhone</a>
       </div>
-      <p class="fine">Free. macOS 14 or later, iOS 17 or later.</p>
+      <p class="fine">Free, with no ads or subscription. You need both parts: macOS 14 and iOS 17, or later.</p>
     </div>
 
     <section class="stage" aria-label="Interactive demo">
@@ -174,6 +175,30 @@
   </ol>
 </section>
 
+<section class="faq wrap">
+  <h2>Questions people ask</h2>
+  <dl>
+    <div><dt>What is Glide?</dt><dd>Glide is a free app that turns an iPhone or iPad into a multi-touch trackpad, keyboard and media remote for a Mac. One part goes on the phone, the other sits in the Mac’s menu bar.</dd></div>
+    <div><dt>How much does it cost?</dt><dd>Nothing. There are no ads, subscriptions or in-app purchases, and the source code is public under the MIT license.</dd></div>
+    <div><dt>Doesn’t Apple have this built in?</dt><dd>No. Apple has nothing that makes an iPhone a trackpad for a Mac. On an iPad, Sidecar gives you a second display you can touch, which isn’t the same. You need an app on each device.</dd></div>
+    <div><dt>Does it work without Wi-Fi?</dt><dd>Yes. Join your iPhone’s hotspot from the Mac, or let the two connect directly. It doesn’t need the internet.</dd></div>
+    <div><dt>Is it safe?</dt><dd>The connection is encrypted and needs a six-digit code from your Mac. What you type goes straight to the Mac, never through a server.</dd></div>
+    <div><dt>Does it work with Windows or Android?</dt><dd>No. Glide is only for Macs, and only from an iPhone or iPad.</dd></div>
+  </dl>
+</section>
+
+<section class="reads wrap">
+  <h2>Get more out of it</h2>
+  <ul class="cards">
+    <li><a href="/guides/use-iphone-as-trackpad-for-mac"><b>Set up your iPhone as a trackpad</b><span>Two minutes, start to finish, and what each gesture does.</span></a></li>
+    <li><a href="/guides/control-mac-from-couch"><b>Control your Mac from the couch</b><span>Pause, skip, search and scroll without getting up.</span></a></li>
+    <li><a href="/guides/mac-trackpad-not-working"><b>Your Mac’s trackpad stopped working</b><span>What to try first, and how to keep working meanwhile.</span></a></li>
+    <li><a href="/guides/use-iphone-as-trackpad-without-wifi"><b>Use it without Wi-Fi</b><span>On a train, in a hotel, or on a network that blocks it.</span></a></li>
+    <li><a href="/compare/best-iphone-trackpad-apps-for-mac"><b>iPhone trackpad apps compared</b><span>Prices, limits and who each one suits. We make one of them.</span></a></li>
+    <li><a href="/engineering/mac-trackpad-acceleration-curve"><b>How a Mac trackpad’s pointer speeds up</b><span>The real curve, read from the driver, with code.</span></a></li>
+  </ul>
+</section>
+
 <section class="wrap" id="get">
   <div class="get">
     <h2>Get Glide<img src="/glider-white.svg" alt="" width="92" height="92"></h2>
@@ -187,7 +212,7 @@
       <div id="iphone">
         <h3>On your iPhone</h3>
         <p>Install Glide from the App Store, open it on the same Wi-Fi and tap your Mac. Enter the code your Mac shows once, and it reconnects by itself after that.</p>
-        <a class="button" href="https://apps.apple.com/app/id6850888997">Download for iPhone</a>
+        <div class="phone-get"><a class="button" href="https://apps.apple.com/app/id6850888997">Download for iPhone</a><a class="qr" href="https://apps.apple.com/app/id6850888997"><img src="/app-store-qr.svg" alt="QR code for Glide on the App Store" width="112" height="112" loading="lazy"><span>Or scan this</span></a></div>
         <p class="fine">Free. Works on iPad too.</p>
       </div>
     </div>
@@ -195,7 +220,7 @@
 </section>
 <footer class="foot">
   <p>Glide is free and open source under the MIT license.<br><small>3D models: <a href="https://sketchfab.com/3d-models/none-fdbe27ae59a4421983a8252ba9bb88e1">laptop</a> and <a href="https://sketchfab.com/3d-models/none-00c7189b1cb84cc79dc4d919400f3f03">phone</a> by Ranguel, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, recoloured. Not affiliated with Apple.</small></p>
-  <nav aria-label="Footer"><a href="/privacy">Privacy</a><a href="/support">Help</a><a href="https://github.com/d4mr/glide">Source</a><a href="https://github.com/d4mr/glide/releases">Releases</a></nav>
+  <nav aria-label="Footer"><a href="/guides">Guides</a><a href="/compare">Compare</a><a href="/engineering">Engineering</a><a href="/privacy">Privacy</a><a href="/support">Help</a><a href="https://github.com/d4mr/glide">Source</a><a href="https://github.com/d4mr/glide/releases">Releases</a></nav>
 </footer>
 </body>
 </html>

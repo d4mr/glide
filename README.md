@@ -34,6 +34,11 @@ the phone reconnects by itself.
 - **iPhone and iPad**: download it from the
   [App Store](https://apps.apple.com/app/id6850888997).
 
+More help: [set-up guide](https://glide.d4mr.com/guides/use-iphone-as-trackpad-for-mac),
+[all guides](https://glide.d4mr.com/guides),
+[comparisons with other apps](https://glide.d4mr.com/compare) and
+[how it was built](https://glide.d4mr.com/engineering).
+
 On first launch the Mac asks to let Glide control the computer. On macOS 27
 this shows up as **System & App Protection Override**: choose **Override
 System Protections**. "Choose Apps" would limit Glide to a list of apps, and a
