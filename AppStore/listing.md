@@ -64,4 +64,4 @@ Hand: 3D scan by Digital Reality Lab (www.digitalrealitylab.com)
 >
 > No account or sign-in. Nothing leaves the local network.
 
-Screenshots: `iphone-6.9/` (1320 × 2868), `iphone-6.3/` (1206 × 2622) and `ipad-13/` (2064 × 2752).
+Screenshots: `iphone-6.9/` (1320 × 2868), `iphone-6.3/` (1206 × 2622) and `ipad-13/` (2064 × 2752). Header: `header/`. Search results: `search/` (3840 × 2560; `render/search-screens.mjs` draws its screens, then `shots.py … search` renders it).

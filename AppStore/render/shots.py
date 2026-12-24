@@ -28,6 +28,9 @@ SHOTS = {
                    neon=[(0, 67, 29.5, 90, 86, PEACH), (0, 67, 32, 90, 86, ROSE)]),
     'find': dict(rot=(-4, -24, 4), at=(.6, -15, 2.6), mac=(-2, 14, 9), eye=(4, -64, 9), aim=(.4, -7, 9.9), lens=62, shift=.117,
                  neon=[(0, 67, 33, 90, 90, ICE)]),
+    # The search results image (search-screens.mjs draws its screens): wide, bright and sharp all through. Only made when named.
+    'search': dict(size=(3840, 2560), rot=(-6, -10, 9), at=(5.2, -14, 1.2), mac=(-1.5, 12, 0), eye=(1, -92, 17), aim=(0, 12, 13), lens=118, shift=0,
+                   neon=[(0, 67, 26, 120, 90, (.10, .22, 1))], sharp=1, mac_seen=1.05),
 }
 
 def material(name, color=(0, 0, 0), metallic=0., rough=.5):
@@ -125,7 +128,7 @@ def screen(objects, capture, seen, cast):
         for i in slots:
             if not o.data.materials[i].get('lit'): rewire(o.data.materials[i], shows(capture, seen, cast)); o.data.materials[i]['lit'] = 1
 
-def laptop(capture):
+def laptop(capture, seen=.55):
     new, mats = bring(LAPTOP)
     for m in mats:
         n = m.name.split('.')[0]
@@ -135,7 +138,7 @@ def laptop(capture):
         elif n == 'Backlight': rewire(m, glow((.6, .75, 1), .05))
         elif n.startswith('Display glass'): rewire(m, lambda t: t.nodes.new('ShaderNodeBsdfTransparent').outputs[0])
         elif n == 'Display frame': tint(m, (.002, .002, .002), .5, 0)
-    screen(new, capture, .55, 5.5)
+    screen(new, capture, seen, 5.5)
     group(new, Matrix.Translation((0, 0, 1)))
     return new
 
@@ -175,7 +178,7 @@ def render(name, shot):
     s.cycles.device = 'GPU'; s.cycles.samples = int(SAMPLES); s.cycles.use_denoising = True
     s.cycles.transparent_max_bounces = 16; s.cycles.sample_clamp_indirect = 4
     s.view_settings.view_transform = 'Standard'
-    s.render.resolution_x, s.render.resolution_y = (2064, 2752) if PAD else (1320, 2868); s.render.resolution_percentage = int(PERCENT)
+    s.render.resolution_x, s.render.resolution_y = shot.get('size') or ((2064, 2752) if PAD else (1320, 2868)); s.render.resolution_percentage = int(PERCENT)
     w = bpy.data.worlds.new('w'); s.world = w; w.use_nodes = True
     w.node_tree.nodes['Background'].inputs[0].default_value = (.02, .03, .07, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .12
 
@@ -184,7 +187,7 @@ def render(name, shot):
         shot = dict(shot, eye=tuple(aim + back), aim=tuple(aim), rot=(x * .8, z * .8, y * .7), at=(0, -16, 3),
                     mac=(shot['mac'][0], 14, shot['mac'][2]), lens=shot['lens'] * 4.1, shift=shot['shift'] + (.035 if name in ('control', 'find') else 0))
     mx, my, turn = shot['mac']
-    group(laptop(f'{CAPS}/mac-{name}.png'), Matrix.Translation((mx, my, 0)) @ Matrix.Rotation(math.radians(turn), 4, 'Z'))
+    group(laptop(f'{CAPS}/mac-{name}.png', shot.get('mac_seen', .55)), Matrix.Translation((mx, my, 0)) @ Matrix.Rotation(math.radians(turn), 4, 'Z'))
 
     phone = device(f'{CAPS}/{KIND}-{name}.png'); lo, hi = box(phone)
     x, z, y = (math.radians(a) for a in shot['rot'])
@@ -208,8 +211,8 @@ def render(name, shot):
     c = bpy.data.cameras.new('c'); o = bpy.data.objects.new('c', c); bpy.context.collection.objects.link(o); s.camera = o
     c.sensor_fit = 'VERTICAL'; c.sensor_height = 36; c.lens = shot['lens']; c.clip_end = 5000; c.shift_y = shot['shift']
     o.location = shot['eye']; o.rotation_euler = (Vector(shot['aim']) - o.location).to_track_quat('-Z', 'Y').to_euler()
-    c.dof.use_dof = True; c.dof.focus_distance = (middle - o.location).length; c.dof.aperture_fstop = .075   # f/7.5, in centimetres
+    c.dof.use_dof = True; c.dof.focus_distance = (middle - o.location).length; c.dof.aperture_fstop = shot.get('sharp', .075)   # f/7.5, in centimetres
     s.render.filepath = f'{OUT}/{KIND}-{name}.png'; bpy.ops.render.render(write_still=True)
 
 for name, shot in SHOTS.items():
-    if not ONLY or name in ONLY: render(name, shot)
+    if name in ONLY or not ONLY and name != 'search': render(name, shot)
