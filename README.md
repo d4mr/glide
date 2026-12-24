@@ -121,7 +121,7 @@ release. The script header lists what the release Mac needs.
 ## Gestures
 
 <div align="center">
-<img src="site/public/img/art/gestures.svg" width="720" alt="A hand on a phone running Glide, showing the trackpad gestures">
+<img src="site/public/img/art/gestures.svg" width="720" alt="Three fingertips on glowing dots, each sending off a paper plane">
 </div>
 
 | Gesture                       | Action                 |
