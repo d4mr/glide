@@ -6,37 +6,39 @@ order: 10
 
 You need a real keyboard, and a mouse or trackpad, for the first set-up. After that you can put them in a drawer and use an iPhone as the trackpad and keyboard. The one catch is a restart: if FileVault is on, the Mac wants its password before any app can run.
 
-## What you need, and when
+## Can an iPhone do it?
 
-| Moment | Can an iPhone do it? |
-| --- | --- |
-| First set-up of a new Mac | No. [Apple says to connect](https://support.apple.com/guide/mac-mini/set-up-your-mac-apd5bdcf1655/mac) a display, a keyboard, and a mouse or trackpad |
-| Everyday use | Yes, with an app such as [Glide](/) |
-| Typing your password after a restart | No, not with FileVault on |
-| Waking a sleeping Mac | No, not with Glide |
-| Installing an update that restarts the Mac | It can start it, but you may need the password afterwards |
+:::verdicts
+Everyday use | | yes | With an app such as [Glide](/)
+First set-up of a new Mac | [Apple says to connect](https://support.apple.com/guide/mac-mini/set-up-your-mac-apd5bdcf1655/mac) a display, a keyboard, and a mouse or trackpad | no | Borrow them. Any USB pair will do
+Typing your password after a restart | | no | Not with FileVault on
+Waking a sleeping Mac | | no | Not with Glide
+Installing an update that restarts the Mac | | partly | It can start it, but you may need the password afterwards
+:::
 
 Newer Macs offer to [set up with an iPhone or iPad](https://support.apple.com/en-us/122216). That copies your account and settings across. It doesn’t turn the phone into a mouse.
 
-You can borrow the keyboard and mouse. Any USB pair will do.
-
 ## Set it up so you rarely need them again
 
-While the keyboard and mouse are still connected:
+Do this while the keyboard and mouse are still connected.
 
-1. [Download Glide](/download/mac), move it to Applications, open it and give it permission.
-2. In Glide’s menu, turn on **Open at login**.
-3. Pair your iPhone with the six-digit code, and check that it connects.
-4. In System Settings, under Energy, stop the Mac from sleeping by itself when the display is off.
-5. Turn on **Screen Sharing** in System Settings, under General, then Sharing. If something goes wrong, another Mac can take over.
+:::steps
+dmg | Install Glide | [Download it](/download/mac), move it to Applications, open it and give it permission.
+login | Turn on Open at login | It’s in Glide’s menu.
+code | Pair your iPhone | Type the six-digit code, and check that it connects.
+nosleep | Stop the Mac from sleeping | System Settings › Energy. Stop it sleeping by itself when the display is off.
+sharing | Turn on Screen Sharing | System Settings › General › Sharing. If something goes wrong, another Mac can take over.
+:::
 
 ## The restart problem
 
 FileVault encrypts the disk, and the login password unlocks it. Until then, macOS hasn’t started your account, so Glide isn’t running. You have three choices:
 
-- **Keep a cheap USB keyboard nearby.** It’s the simplest answer and the one we’d pick.
-- **Unlock over the network.** On Apple silicon with macOS 26 or later, a Mac with Remote Login on [can be unlocked over SSH](https://support.apple.com/guide/security/managing-filevault-sec8447f5049/web) after a restart. You need another computer, or an SSH app on the phone.
-- **Turn off FileVault and turn on automatic login.** Then Glide starts without help. But anyone who picks up the Mac can turn it on and see everything, so do this only for a Mac with nothing private on it.
+:::points
+- | Keep a cheap USB keyboard nearby | It’s the simplest answer and the one we’d pick.
+- | Unlock over the network | On Apple silicon with macOS 26 or later, a Mac with Remote Login on [can be unlocked over SSH](https://support.apple.com/guide/security/managing-filevault-sec8447f5049/web) after a restart. You need another computer, or an SSH app on the phone.
+- | Turn off FileVault and turn on automatic login | Then Glide starts without help. But anyone who picks up the Mac can turn it on and see everything, so do this only for a Mac with nothing private on it.
+:::
 
 ## If it’s connected to a TV
 

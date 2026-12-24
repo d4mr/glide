@@ -8,34 +8,40 @@ It can be, if the connection is encrypted, needs a code, and stays on your own n
 
 We make [Glide](/), so below we answer each question for our own app, weak points included.
 
+## Six things to check, and Glide’s answers
+
+:::answers
+Is the connection encrypted? | Yes. | TLS for clicks and keys, DTLS for movement.
+Can a stranger on my Wi-Fi connect? | Not without the code. | It’s six digits, in your Mac’s menu.
+Does anything go through a server? | No. | The phone talks straight to the Mac.
+Does it need an account? | No. | There’s nothing to sign up for.
+Can I read the code? | Yes. | [All of it](https://github.com/d4mr/glide) is public.
+Is the Mac app signed? | Yes. | Signed and notarized by Apple.
+:::
+
+Be wary of an app that connects with no code or password at all. Anyone on the same network could type on your Mac.
+
+## What Glide doesn’t protect against
+
+:::limits
+Someone who sees your code | It stays the same until you change it. If you showed it to a room, click the arrow beside it in Glide’s menu to make a new one. That disconnects every phone.
+A network full of strangers | Six digits is short. It suits a home network, not a conference. On a public network, use your iPhone’s hotspot or quit Glide when you’re done.
+Someone holding your unlocked phone | If your phone is paired and unlocked, whoever has it can control your Mac when it’s nearby.
+:::
+
 ## What the permission lets an app do
 
 To move the pointer, a Mac app needs your permission in System Settings, under Privacy & Security. macOS has you turn it on yourself because it’s powerful. The app can press any key and click any button, and [Apple warns](https://support.apple.com/en-us/149699) that the full permission also lets an app see your windows and what you type. We explain it in [what the macOS 27 permission means](/guides/macos-system-app-protection-override).
 
 A trackpad app can’t work without it. So what matters is whether you trust the maker, and who can send the app instructions.
 
-## Six things to check
-
-| Question | Glide’s answer |
-| --- | --- |
-| Is the connection encrypted? | Yes. TLS for clicks and keys, DTLS for movement |
-| Can a stranger on my Wi-Fi connect? | They need the six-digit code from your Mac’s menu |
-| Does anything go through a server? | No. The phone talks straight to the Mac |
-| Does it need an account? | No |
-| Can I read the code? | Yes, [all of it](https://github.com/d4mr/glide) |
-| Is the Mac app signed? | Yes, signed and notarized by Apple |
-
-Be wary of an app that connects with no code or password at all. Anyone on the same network could type on your Mac.
-
-## What Glide doesn’t protect against
-
-- **Someone who sees your code.** It stays the same until you change it. If you showed it to a room, click the arrow beside it in Glide’s menu to make a new one. That disconnects every phone.
-- **A network full of strangers.** Six digits is short. It suits a home network, not a conference. On a public network, use your iPhone’s hotspot or quit Glide when you’re done.
-- **Someone holding your unlocked phone.** If your phone is paired and unlocked, whoever has it can control your Mac when it’s nearby.
-
 ## What Glide can see
 
-Glide never looks at your screen or records what you type on the Mac. The phone knows only the Mac’s name, a few settings, and the title of what’s playing if you open the Remote tab. We collect no analytics. The [privacy policy](/privacy) is short, because there’s little to say.
+:::points
+- | Not your screen or your typing | It never looks at your screen or records what you type on the Mac.
+- | What the phone knows | The Mac’s name, a few settings, and the title of what’s playing if you open the Remote tab.
+- | No analytics | We collect none. The [privacy policy](/privacy) is short, because there’s little to say.
+:::
 
 ## Questions
 

@@ -6,10 +6,14 @@ order: 6
 
 Since macOS 15.4, the private MediaRemote framework only answers Apple’s own programs, so your app gets nothing back. `osascript` is one of Apple’s own programs, so a small JavaScript run through it can still ask. We checked this on macOS 27.3.
 
+:::ask
+:::
+
 [Glide](/) uses it to show the song or film your Mac is playing on your iPhone.
 
 ## Try it in Terminal
 
+:::code
 ```bash
 osascript -l JavaScript -e "
 ObjC.import('Foundation');
@@ -17,11 +21,13 @@ ObjC.import('Foundation');
 const r = \$.NSClassFromString('MRNowPlayingRequest');
 JSON.stringify({ found: !r.isNil(), playing: Boolean(r.localIsPlaying) })"
 ```
+:::
 
 With nothing playing, you’ll see `{"found":true,"playing":false}`.
 
 ## Get the title, artist and app
 
+:::code
 ```js
 const request = $.NSClassFromString('MRNowPlayingRequest')
 const text = v => { try { return v.isNil() ? '' : String(ObjC.unwrap(v)) } catch { return '' } }
@@ -31,12 +37,16 @@ const info = request.localNowPlayingItem.nowPlayingInfo
 const title = text(info.valueForKey('kMRMediaRemoteNowPlayingInfoTitle'))
 const artist = text(info.valueForKey('kMRMediaRemoteNowPlayingInfoArtist'))
 ```
+:::
 
 Any of these can be missing, so wrap them. A browser tab may give a title and no artist.
 
 ## Use it from an app
 
 Start `/usr/bin/osascript` once with `Process` and leave it running, rather than starting it for every question. Glide’s script checks about three times a second and prints a line of JSON only when something changes. The app reads those lines from a pipe.
+
+:::poll
+:::
 
 - **Stop it when nobody is looking.** Glide runs it only while a phone has the Remote tab open.
 - **Let it end by itself.** The script remembers its parent’s process ID with `getppid()` and quits when that changes, so a crash doesn’t leave it behind.
@@ -46,7 +56,13 @@ The whole thing is in [NowPlaying.swift](https://github.com/d4mr/glide/blob/main
 
 ## Playing and pausing needs none of this
 
-To press play, post the same event the keyboard’s media key makes. It’s an `NSEvent` of type `.systemDefined` with subtype 8, and key code 16 for play/pause, 17 for next and 18 for previous. macOS sends it to whichever app is playing.
+To press play, post the same event the keyboard’s media key makes. It’s an `NSEvent` of type `.systemDefined` with subtype 8 and one of these key codes. macOS sends it to whichever app is playing.
+
+| Key | Code |
+| --- | --- |
+| Play/pause | 16 |
+| Next | 17 |
+| Previous | 18 |
 
 ## Questions
 

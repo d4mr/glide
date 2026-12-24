@@ -6,10 +6,14 @@ order: 4
 
 Create a scroll event in pixels, mark it as continuous, and set the scroll phase and momentum phase fields. Without the phases, macOS treats the event like a mouse wheel: no rubber-banding at the edges and no swiping between pages.
 
+:::phases
+:::
+
 This is what [Glide](/) does to make two fingers on an iPhone scroll a Mac like its own trackpad.
 
 ## The code
 
+:::code
 ```swift
 import CoreGraphics
 
@@ -22,21 +26,13 @@ func postScroll(x: Int32, y: Int32, phase: Int64, momentum: Int64) {
     event?.post(tap: .cghidEventTap)
 }
 ```
+:::
 
 `wheel1` is vertical and `wheel2` is horizontal. Your app needs permission to post events: call `CGRequestPostEventAccess()` to ask, and `CGPreflightPostEventAccess()` to check.
 
-## The sequence macOS expects
+## Always finish what you start
 
-| Moment | Scroll phase | Momentum phase |
-| --- | --- | --- |
-| Fingers start to scroll | 1 (began) | 0 |
-| Fingers keep moving | 2 (changed) | 0 |
-| Fingers lift | 4 (ended) | 0 |
-| Coasting starts | 0 | 1 (began) |
-| Coasting continues | 0 | 2 (continue) |
-| Coasting ends | 0 | 3 (ended) |
-
-Always finish what you start. A gesture that never ends leaves apps waiting, so Glide ends one by itself if nothing arrives for 0.15 seconds.
+A gesture that never ends leaves apps waiting, so Glide ends one by itself if nothing arrives for 0.15 seconds.
 
 ## Coasting is your job
 
@@ -48,11 +44,17 @@ macOS doesn’t add momentum to posted events. You have to keep sending smaller 
 4. Stop below 10 pixels a second.
 5. If a finger touches the glass again, end the momentum at once. People expect to be able to catch a moving page.
 
+:::coast
+:::
+
 We chose those numbers by feel, next to a real trackpad. They’re a good place to start, not Apple’s own values.
 
 ## Two traps
 
 - **Don’t throw away fractions.** The event takes whole pixels. Keep the remainder and add it to the next event, or slow scrolling won’t move at all.
+:::crumbs
+:::
+
 - **Send the first event even if it rounds to zero.** Otherwise the gesture never begins, and the next event arrives as “changed” with nothing before it.
 
 ## Questions

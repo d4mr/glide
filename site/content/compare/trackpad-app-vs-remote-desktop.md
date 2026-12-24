@@ -6,26 +6,45 @@ order: 7
 
 Ask one question: can you see the Mac’s screen from where you are? If you can, a trackpad app is simpler and feels better. If you can’t, because you’re in another room or another country, you need remote desktop software, which shows the screen on your phone.
 
-| | Trackpad app, like [Glide](/) | Remote desktop, like Screens or Jump Desktop |
-| --- | --- | --- |
-| Shows the Mac’s screen on your phone | No | Yes |
-| Works from anywhere | No, only nearby | Yes |
-| Good for | A TV, a projector, a desk across the room | Fetching a file, fixing something while away |
-| The phone’s screen is | All trackpad | A tiny version of your desktop |
-| Privacy | Glide only sends touches and keys | Your screen’s picture is sent too |
-| Price | Glide is free | [Jump Desktop](https://apps.apple.com/us/app/id364876095) is $14.99. [Screens 5](https://apps.apple.com/us/app/id1663047912) is $4.99 a month, $29.99 a year or $249.99 once |
+:::faceoff
+thing: trackpad-app
+note: like Glide, when you can see the Mac
+tv | The Mac is on a TV or a projector
+desk | It’s on a desk across the room
+touch | You want the whole phone for your fingers
+---
+thing: remote-desktop
+note: like Screens or Jump Desktop, when you can’t
+globe | You’re in another room or another country
+files | You need to fetch a file
+mac | You need to fix something while you’re away
+:::
 
-Prices are from the US App Store on 25 December 2026. We make Glide, and we don’t make a remote desktop app.
+We make Glide, and we don’t make a remote desktop app. Prices are from the US App Store on 25 December 2026.
+
+## Side by side
+
+:::versus
+| trackpad-app | remote-desktop
+screen | Shows the Mac’s screen on your phone | - No | + Yes
+globe | Works from anywhere | - No, only nearby | + Yes
+phone | The phone’s screen is | All trackpad | A tiny version of your desktop
+shield | Privacy | Glide only sends touches and keys | Your screen’s picture is sent too
+price | Price | Glide is free | [Jump Desktop](https://apps.apple.com/us/app/id364876095) is $14.99. [Screens 5](https://apps.apple.com/us/app/id1663047912) is $4.99 a month, $29.99 a year or $249.99 once
+:::
 
 ## Why not use remote desktop for everything?
 
-You can, but it’s awkward when the Mac is in front of you. You watch the big screen while your finger works on a small copy of it, and the small copy covers the trackpad. A trackpad app leaves the whole phone free for your fingers.
+You can, but it’s awkward when the Mac is in front of you. You watch the big screen while your finger works on a small copy of it, and that copy covers the trackpad.
 
 ## A free way to see your Mac’s screen
 
 Macs have Screen Sharing built in. Turn it on in [System Settings, under General, then Sharing](https://support.apple.com/guide/mac-help/turn-screen-sharing-on-or-off-mh11848/mac). Another Mac can then connect with Apple’s own app. On an iPhone you need a separate app that supports VNC.
 
-Don’t open Screen Sharing to the internet directly. Use a VPN, or an app that makes a secure connection for you.
+:::note
+globe | Don’t open Screen Sharing to the internet directly
+Use a VPN, or an app that makes a secure connection for you.
+:::
 
 ## Questions
 

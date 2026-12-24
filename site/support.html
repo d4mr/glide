@@ -24,37 +24,44 @@
   <a class="brand" href="/"><img src="/glider-white.svg" alt="" width="30" height="30">Glide</a>
   <nav aria-label="Main"><a href="/guides">Guides</a><a href="/compare">Compare</a><a href="/support">Help</a><a href="https://github.com/d4mr/glide">GitHub</a></nav>
 </header>
-<main class="prose">
+<main class="prose help">
 <h1>Help</h1>
-<h2>Set up</h2>
-<ol>
-<li><a href="/download/mac">Download Glide for Mac</a>, open the disk image and drag Glide to Applications.</li>
-<li>Open Glide. When macOS asks, allow it to control the computer. On macOS 27 this is called <b>System &amp; App Protection Override</b>; choose <b>Override System Protections</b>, so the pointer works in every app.</li>
-<li>Open Glide on your iPhone, allow Local Network access and tap your Mac.</li>
-<li>Type the six-digit code from Glide’s menu on the Mac. You only do this once.</li>
+<h2 id="set-up">Set up</h2>
+<ol class="steps">
+<li><h3>Get the Mac app</h3><p><a href="/download/mac">Download Glide for Mac</a>, open the disk image and drag Glide to Applications.</p></li>
+<li><h3>Let it move the pointer</h3><p>Open Glide and allow it to control the computer. On macOS 27 this is <b>System &amp; App Protection Override</b>; choose <b>Override System Protections</b>, so the pointer works in every app.</p></li>
+<li><h3>Tap your Mac</h3><p>Open Glide on your iPhone, allow Local Network access and tap your Mac.</p></li>
+<li><h3>Type the code</h3><p>Six digits, from Glide’s menu on the Mac. You only do this once.</p></li>
 </ol>
-<h2>My Mac doesn’t show up</h2>
-<ul>
-<li>Check that Glide is running on the Mac. Its icon is in the menu bar.</li>
-<li>If both devices are on the same Wi-Fi, give it a few seconds. Guest and office networks often stop devices from seeing each other.</li>
-<li>On the iPhone, check that Local Network is on for Glide in Settings, under Privacy &amp; Security.</li>
-<li>If your Mac’s firewall is on, allow incoming connections for Glide.</li>
+<h2 id="fix">Something’s not right</h2>
+<div class="topics">
+<section class="tile half" id="not-found"><header><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.500M11 8.300v3.200M11 14h.01"/></svg><h3>My Mac doesn’t show up</h3></header>
+<ul class="checks">
+<li><b>Glide is running on the Mac.</b> Its icon is in the menu bar.</li>
+<li><b>Both are on the same Wi-Fi.</b> Give it a few seconds. Guest and office networks often stop devices from seeing each other.</li>
+<li><b>Local Network is on for Glide.</b> On the iPhone, it’s in Settings, under Privacy &amp; Security.</li>
+<li><b>The firewall lets Glide in.</b> If your Mac’s firewall is on, allow incoming connections for Glide.</li>
 </ul>
 <p><a href="/guides/iphone-cant-find-mac">All the checks, in order</a></p>
-<h2>Can I use it without Wi-Fi?</h2>
+</section>
+<section class="tile half" id="no-wifi"><header><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="6.5" height="12" rx="2"/><path d="M15 7.5h5.5v7H15zM13.5 17.5h8M11 11.5h1.5"/></svg><h3>Can I use it without Wi-Fi?</h3></header>
 <p>Yes, from version 1.4 of both apps.</p>
-<ul>
-<li><b>Using your iPhone’s hotspot:</b> join the hotspot on your Mac and connect as usual.</li>
-<li><b>No network at all, or two different ones:</b> leave Wi-Fi switched on for both devices, then click Glide in the Mac’s menu bar. Your Mac shows up on the phone within a few seconds. The pointer can feel less smooth this way than over a shared network.</li>
+<ul class="checks">
+<li><b>Using your iPhone’s hotspot.</b> Join the hotspot on your Mac and connect as usual.</li>
+<li><b>No network at all, or two different ones.</b> Leave Wi-Fi switched on for both devices, then click Glide in the Mac’s menu bar. Your Mac shows up on the phone within a few seconds. The pointer can feel less smooth this way than over a shared network.</li>
 </ul>
-<h2>It connects, but the pointer doesn’t move</h2>
+</section>
+<section class="tile" id="no-pointer"><header><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4l12.5 7-5.5 1.600L10 18z"/><path d="M4 21L20 21" stroke-dasharray=".1 4"/></svg><h3>It connects, but the pointer doesn’t move</h3></header>
 <p>The Mac hasn’t given Glide permission yet. Open Glide’s menu on the Mac and follow the prompt to System Settings.</p>
-<h2>The pointer stutters</h2>
+</section>
+<section class="tile" id="stutter"><header><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h3l2.5-6 4 12 3-9 1.5 3h4"/></svg><h3>The pointer stutters</h3></header>
 <p>That’s usually busy Wi-Fi. Move closer to the router or use a 5 GHz network, or turn on smoothing in Glide’s menu on the Mac.</p>
-<h2>Can I try it without a Mac?</h2>
+</section>
+<section class="tile" id="demo"><header><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.500l5.5 3.5-5.5 3.500z" fill="currentColor"/></svg><h3>Can I try it without a Mac?</h3></header>
 <p>Yes. Tap <b>Try the demo</b> at the bottom of the iPhone app’s first screen.</p>
-<h2>Something else</h2>
-<p><a href="https://github.com/d4mr/glide/issues">Open an issue on GitHub</a> and say which macOS and iOS versions you’re on.</p>
+</section>
+</div>
+<p class="else"><b>Something else?</b> <a href="https://github.com/d4mr/glide/issues">Open an issue on GitHub</a> and say which macOS and iOS versions you’re on.</p>
 </main>
 <footer class="foot">
   <p>Glide is free and open source under the MIT license.</p>

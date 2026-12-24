@@ -6,31 +6,54 @@ order: 8
 
 Two open-source apps for this are on the App Store: [Glide](/) for a trackpad that feels like the Mac’s, and KDE Connect for sharing files and the clipboard across many systems. Sofatap and MacRemote are also open source, but take more work to install on an iPhone.
 
-We make Glide. Details come from each project’s own page, checked on 25 December 2026.
+:::lineup
+apps: glide, kde-connect, sofatap, macremote
+:::
 
-| | Glide | KDE Connect | Sofatap | MacRemote |
-| --- | --- | --- | --- | --- |
-| Source | [GitHub](https://github.com/d4mr/glide) | [KDE Invent](https://invent.kde.org/network/kdeconnect-ios) | [GitHub](https://github.com/chekusu/sofatap) | [GitHub](https://github.com/Eeman1113/MacRemote) |
-| On iPhone from | App Store | [App Store](https://apps.apple.com/us/app/id1580245991) | TestFlight | A manual install |
-| Computers | Mac | Mac, Windows, Linux | Mac, Windows, Linux | Mac |
-| Encrypted | Yes, TLS and DTLS | Yes, TLS | Yes, TLS | Yes |
-| Shows the Mac’s screen | No | No | Not checked | Yes |
-| Best at | Trackpad and media remote | Files, clipboard, Linux | One app for every computer | Seeing the screen |
-| Oldest iOS | 17 | 15 | Not checked | 26.1 |
+We make Glide. Details come from each project’s own page, checked on 25 December 2026.
 
 ## Which to choose
 
-- **You have a Mac and want a trackpad:** Glide. It has the Mac’s acceleration, momentum scrolling and three-finger swipes.
-- **You have a Linux PC as well:** KDE Connect. It’s a mature project with a large community, and it does far more than pointing.
-- **You want to see the Mac’s screen and don’t mind building things:** MacRemote.
+:::pick
+title: A Mac, and you want a trackpad
+apps: glide
+text: It has the Mac’s acceleration, momentum scrolling and three-finger swipes.
+
+title: A Linux PC as well
+apps: kde-connect
+text: A mature project with a large community. It does far more than pointing.
+
+title: You want to see the Mac’s screen
+apps: macremote
+text: If you don’t mind building things.
+:::
+
+## Side by side
+
+:::versus
+| glide | kde-connect | sofatap | macremote
+star | Best at | Trackpad and media remote | Files, clipboard, Linux | One app for every computer | Seeing the screen
+install | On iPhone from | + App Store | + [App Store](https://apps.apple.com/us/app/id1580245991) | ~ TestFlight | ~ A manual install
+mac | Computers | Mac | Mac, Windows, Linux | Mac, Windows, Linux | Mac
+lock | Encrypted | + Yes, TLS and DTLS | + Yes, TLS | + Yes, TLS | + Yes
+screen | Shows the Mac’s screen | - No | - No | ? Not checked | + Yes
+phone | Oldest iOS | 17 | 15 | ? Not checked | 26.1
+code | Source | [GitHub](https://github.com/d4mr/glide) | [KDE Invent](https://invent.kde.org/network/kdeconnect-ios) | [GitHub](https://github.com/chekusu/sofatap) | [GitHub](https://github.com/Eeman1113/MacRemote)
+:::
 
 ## Why open source matters here
 
-A program that can type on your Mac is one you should be able to check. With open source you, or someone you trust, can see what it listens for, how it decides who may connect, and whether it sends anything elsewhere.
+A program that can type on your Mac is one you should be able to check. You, or someone you trust, can see what it listens for, how it decides who may connect, and whether it sends anything elsewhere.
 
-It isn’t proof of safety. Code can be public and still have mistakes nobody has noticed. But you don’t have to take a company’s word for it.
+It isn’t proof of safety. Public code can still have mistakes nobody has noticed. But you don’t have to take a company’s word for it.
 
-If you’d like to see how such an app works, we wrote up the parts that took us longest: [pairing with a six-digit code](/engineering/pair-iphone-and-mac-tls-psk), [reading the trackpad’s acceleration curve](/engineering/mac-trackpad-acceleration-curve) and [sending scroll events that feel native](/engineering/native-scroll-events-macos).
+## See how one works
+
+We wrote up the parts of Glide that took us longest:
+
+- [Pairing with a six-digit code](/engineering/pair-iphone-and-mac-tls-psk)
+- [Reading the trackpad’s acceleration curve](/engineering/mac-trackpad-acceleration-curve)
+- [Sending scroll events that feel native](/engineering/native-scroll-events-macos)
 
 ## Questions
 

@@ -8,27 +8,36 @@ Open [Glide](/) on your iPhone, connect to the Mac that’s showing the slides, 
 
 If you only use Keynote, you may not need us: [Keynote on the iPhone](https://support.apple.com/en-us/119886) works as a remote for Keynote on the Mac, and it’s free.
 
-## Before you go on
-
-1. **Bring your own network.** Venue Wi-Fi often stops devices from seeing each other. Join your iPhone’s hotspot from the Mac and try it before people arrive. [Here’s how](/guides/use-iphone-as-trackpad-without-wifi).
-2. **Don’t worry about the phone locking.** Glide keeps its screen on while it’s connected, so charge it first.
-3. **Turn on a Focus** on both devices, so no messages appear.
-4. **Make a new code afterwards** if anyone saw yours.
-
 ## While you talk
 
-| To do this | In Glide |
-| --- | --- |
-| Next slide | → on the keyboard |
-| Previous slide | ← on the keyboard |
-| Point at something | Slide one finger on the trackpad |
-| Click a link or a video | Tap |
-| Leave the slideshow | Esc |
-| Play or pause music between talks | The Remote tab |
+:::keys
+((right)) | Next slide
+((left)) | Previous slide
+((esc)) | Leave the slideshow
+:::
+
+:::fingers
+slide | Slide one finger | Point at something
+tap | Tap | Click a link or a video
+:::
+
+To play or pause music between talks, use the Remote tab.
+
+## Before you go on
+
+:::steps
+- | Bring your own network | Venue Wi-Fi often stops devices from seeing each other. Join your iPhone’s hotspot from the Mac and try it before people arrive. [Here’s how](/guides/use-iphone-as-trackpad-without-wifi).
+- | Charge the phone | Glide keeps its screen on while it’s connected, so it won’t lock on you.
+- | Turn on a Focus | On both devices, so no messages appear.
+- | Make a new code afterwards | If anyone saw yours.
+:::
 
 ## Where a real clicker wins
 
-A clicker has a button you can feel, so you don’t look down. If you speak often, buy one. Glide is for when you’ve forgotten it, when you want to move the pointer or scroll a demo, or when two people share one Mac, since several phones can connect.
+:::points
+- | You speak often | Buy one. It has a button you can feel, so you don’t look down.
+- | You forgot the clicker | Use Glide. It also moves the pointer and scrolls a demo, and several phones can connect to one Mac.
+:::
 
 ## Questions
 

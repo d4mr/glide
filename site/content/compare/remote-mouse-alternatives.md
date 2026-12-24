@@ -6,36 +6,117 @@ order: 2
 
 If you want to leave Remote Mouse because of ads or tracking and you use a Mac, try [Glide](/) or Mouse · Keyboard, which are both free with no ads. If you use Linux or want open source on every system, try KDE Connect. If you want more features, try Remote, Mouse and Keyboard or Mobile Mouse.
 
+:::lineup
+from: remote-mouse
+apps: #glide, #kde-connect, #mouse-keyboard, #remote-mouse-and-keyboard, #unified-remote, #mobile-mouse
+:::
+
 We make Glide. Prices and labels are from the US App Store on 25 December 2026.
 
 ## Pick by your reason for leaving
 
-| Your reason | Try | Why |
-| --- | --- | --- |
-| Ads | Glide, Mouse · Keyboard, KDE Connect | Free, with no in-app purchases listed |
-| Tracking | Any of the above, or Mobile Mouse | Their labels say no data is collected |
-| Subscriptions | Unified Remote, Mobile Mouse | $4.99 and $9.99, paid once |
-| You want to read the code | Glide, KDE Connect | Both are open source |
-| You want more control | Remote, Mouse and Keyboard | Screen view, scripts and televisions |
-| Nothing can be installed on the computer | Mobile Mouse Bluetooth | Connects as a Bluetooth device |
+:::pick
+title: The ads
+apps: #glide, #mouse-keyboard, #kde-connect
+text: Free, with no in-app purchases listed.
 
-## The alternatives
+title: The tracking
+apps: #glide, #mouse-keyboard, #kde-connect, #mobile-mouse
+text: Their labels say no data is collected.
 
-**[Glide: Trackpad for Mac](https://apps.apple.com/app/id6850888997)** is free and open source, for Mac only. It has multi-touch gestures, a keyboard and a media remote. You give up Windows, Linux, Android, the Watch app and Bluetooth.
+title: The subscription
+apps: #unified-remote, #mobile-mouse
+text: $4.99 and $9.99, paid once.
 
-**[Mouse · Keyboard](https://apps.apple.com/us/app/id1515294700)** is free for Mac and Windows, with a trackpad and a full keyboard. It isn’t open source, and its listing doesn’t mention media controls.
+title: You want to read the code
+apps: #glide, #kde-connect
+text: Both are open source.
 
-**[KDE Connect](https://apps.apple.com/us/app/id1580245991)** is free and open source for Mac, Windows, Linux and Android. It also shares files and the clipboard. The iPhone version does less than the Android one.
+title: You want more control
+apps: #remote-mouse-and-keyboard
+text: Screen view, scripts and televisions.
 
-**[Unified Remote](https://apps.apple.com/us/app/id825534179)** has a free version with 18 remotes, and the full one costs $4.99 once. It works with Mac, Windows and Linux, and needs iOS 18.
+title: You can’t install anything
+apps: mobile-mouse-bluetooth
+text: Connects as a Bluetooth device, with nothing on the computer.
+:::
 
-**[Mobile Mouse](https://apps.apple.com/us/app/id289616509)** costs $9.99 and has an air mouse and an Apple Watch app. If you use Remote Mouse’s motion control, this is the closest match.
+## The six alternatives
 
-**[Remote, Mouse and Keyboard](https://apps.apple.com/us/app/id629019487)** is free to try, then $9.99 a month or $19.99 once. It has the most features of the six.
+Grouped by price, then A to Z.
+
+:::apps
+# Free
+app: glide
+price: Free
+on: Mac
+rating: New, none yet
+updated: Dec 2026
+privacy: none
+best: Multi-touch gestures, a keyboard and a media remote.
++ Open source
+- You give up Windows, Linux, Android, the Watch app and Bluetooth
+
+app: kde-connect
+price: Free
+on: Mac, Windows, Linux, Android
+rating: 4.19 (283)
+updated: Dec 2026
+privacy: none
+best: Also shares files and the clipboard.
++ Open source
+- The iPhone version does less than the Android one
+
+app: mouse-keyboard
+price: Free
+on: Mac, Windows
+rating: 4.65 (2,534)
+updated: Dec 2026
+privacy: none
+best: A trackpad and a full keyboard.
+- Listing doesn’t mention media controls
+- Not open source
+
+# Free to start
+app: remote-mouse-and-keyboard
+price: Free
+note: to try, then $9.99 a month or $19.99 once
+on: Mac, Windows, TVs
+rating: 4.45 (14,712)
+updated: Dec 2026
+privacy: unlinked
+best: The most features of the six.
++ Screen view, scripts and televisions
+
+app: unified-remote
+price: Free
+note: with 18 remotes. Full version $4.99 once
+on: Mac, Windows, Linux
+rating: 3.79 (300)
+updated: Oct 2026
+privacy: none
+best: Separate remotes for particular programs.
+- Needs iOS 18
+
+# Paid
+app: mobile-mouse
+price: $9.99
+on: Mac, Windows
+rating: 4.54 (2,525)
+updated: Oct 2026
+privacy: none
+best: The closest match if you use Remote Mouse’s motion control.
++ Air mouse and an Apple Watch app
+:::
 
 ## When to stay with Remote Mouse
 
-It has more than 19,000 ratings averaging 4.6, was updated this month, and covers nearly every kind of device. If the ads don’t bother you and you switch between a Mac, a PC and an Android phone, it does something most of these can’t. Update the program on your computer too, because [older versions had security problems](/compare/glide-vs-remote-mouse).
+:::note
+remote-mouse | It covers nearly every kind of device
+It has more than 19,000 ratings averaging 4.6 and was updated this month. If the ads don’t bother you and you switch between a Mac, a PC and an Android phone, it does something most of these can’t.
+
+Update the program on your computer too, because [older versions had security problems](/compare/glide-vs-remote-mouse).
+:::
 
 ## Questions
 

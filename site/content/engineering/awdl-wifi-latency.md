@@ -1,10 +1,13 @@
 title: AWDL and Wi-Fi latency: why peer-to-peer made our app stutter
 h1: Why turning on AWDL makes Wi-Fi stutter, and what to do instead
-description: Setting includePeerToPeer on an idle listener took our packet lateness from about 3 ms to 50–100 ms. Here’s why, and how to use peer-to-peer Wi-Fi only when you need it.
+description: Setting includePeerToPeer on an idle listener took our packet lateness from about 3 ms to 50–100 ms. Why, and how to use peer-to-peer Wi-Fi only when needed.
 updated: 2026-12-25
 order: 2
 
 Apple’s peer-to-peer Wi-Fi (AWDL) shares one radio with your normal network by hopping between channels. In our tests, just having a listener with `includePeerToPeer` switched on moved the 95th percentile of packet lateness from about 3 ms to 50–100 ms, even when nothing was using it.
+
+:::lateness
+:::
 
 For a file transfer that doesn’t matter. For a pointer that should follow your finger, it’s the difference between smooth and broken.
 
@@ -12,30 +15,37 @@ For a file transfer that doesn’t matter. For a pointer that should follow your
 
 AWDL, short for Apple Wireless Direct Link, lets Apple devices talk to each other over Wi-Fi without a router. AirDrop is the best-known use. In the Network framework you opt in with one line:
 
+:::code
 ```swift
 parameters.includePeerToPeer = true
 ```
+:::
 
 It’s tempting to leave that on everywhere, because then your app works with or without a shared network.
+
+It’s one radio, though, and it can only listen to one channel at a time.
+
+:::hop
+:::
 
 ## What we saw
 
 [Glide](/) sends pointer movement from an iPhone to a Mac over UDP, and stamps each sample with the time the finger was read. That lets the Mac measure how late each packet is compared with the fastest one in the last two seconds.
 
-| Setup | 95th percentile lateness |
-| --- | --- |
-| Both devices on the same Wi-Fi, peer-to-peer off | about 3 ms |
-| Same network, a peer-to-peer listener open and idle | 50–100 ms |
+With both devices on the same Wi-Fi and peer-to-peer off, the 95th percentile was about 3 ms. With a peer-to-peer listener open and idle on the same network, it was 50–100 ms. The packets arrived in clumps, with gaps while the radio was on the other channel.
 
-These are from our own devices and network, not a lab. Your numbers will differ, but the pattern was easy to repeat: the packets arrive in clumps, with gaps while the radio is on the other channel.
+These are from our own devices and network, not a lab. Your numbers will differ, but the pattern was easy to repeat.
 
 ## Use the shared network first
 
 What worked for us was to treat peer-to-peer as a fallback and to advertise it as a separate service.
 
+:::fallback
+:::
+
 1. **Always listen on the ordinary network**, with `includePeerToPeer` off.
-2. **Open a second listener with a different Bonjour type** only when it’s needed. Glide opens it when the Mac isn’t on Wi-Fi itself, or for a minute after someone opens Glide’s menu with no phone connected.
-3. **On the phone, look for the ordinary service first.** Glide starts looking for the direct one after two seconds without a connection.
+2. **Open a second listener with a different Bonjour type** only when it’s needed.
+3. **On the phone, look for the ordinary service first.** The direct one can wait two seconds.
 4. **Close the peer-to-peer listener** as soon as a phone connects the normal way.
 
 A personal hotspot counts as an ordinary network. It needs none of this.
@@ -51,9 +61,11 @@ The code is in [TouchpadServer.swift](https://github.com/d4mr/glide/blob/main/Gl
 
 While you move the pointer with Glide, the Mac app logs lateness every two seconds:
 
+:::code
 ```bash
 log stream --level info --predicate 'subsystem == "com.d4mr.glide.mac"'
 ```
+:::
 
 Look at the `p95` value. If it’s a few milliseconds, your Wi-Fi is fine. If it’s tens of milliseconds, try 5 GHz, move closer to the router, or turn on Motion smoothing in Glide’s menu.
 

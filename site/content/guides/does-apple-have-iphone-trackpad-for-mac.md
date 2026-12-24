@@ -6,29 +6,33 @@ order: 2
 
 No. As of iOS 27 and macOS 27, Apple has no built-in feature that turns an iPhone into a trackpad for a Mac. You need an app on both devices. On an iPad you get a little more, because Sidecar now lets you touch Mac windows directly.
 
-Several Apple features sound like the answer. Here is what each one does.
+## Eight Apple features that sound like it
 
-| Feature | What it does | A trackpad for your Mac? |
-| --- | --- | --- |
-| [Universal Control](https://support.apple.com/en-us/102459) | Shares a real keyboard, mouse or trackpad between a Mac and an iPad | No, and not on iPhone |
-| [Sidecar](https://support.apple.com/en-us/102597) | Makes an iPad a second display. From version 27 you can touch Mac windows and menus on it | No, but close, on iPad only |
-| [iPhone Mirroring](https://support.apple.com/en-us/120421) | Lets the Mac control the iPhone | No, it’s the other way round |
-| [Keynote Remote](https://support.apple.com/en-us/119886) | Changes slides in Keynote on a Mac | No, slides only |
-| [iTunes Remote](https://apps.apple.com/us/app/itunes-remote/id284417350) | Controls the Music and TV apps on a Mac. Last updated in 2020 | No, playback only |
-| [Remote in Control Center](https://support.apple.com/en-us/108778) | Controls Apple TV and some televisions | No, not for a Mac |
-| [Switch Control](https://support.apple.com/en-us/118667) | An accessibility feature that can operate a Mac from an iPhone by scanning the screen | No, but it does move the pointer |
-| [Virtual Trackpad](https://support.apple.com/guide/ipad/use-an-adjustable-onscreen-trackpad-on-ipad-ipadfd541198/ipados) | Puts a trackpad on the iPad’s screen to control the iPad | No, only the iPad itself |
+Is it a trackpad for your Mac?
 
-## Which one do you need?
+:::verdicts
+[Sidecar](https://support.apple.com/en-us/102597) | Makes an iPad a second display. From version 27 you can touch Mac windows and menus on it | partly | Close, but on iPad only
+[Switch Control](https://support.apple.com/en-us/118667) | An accessibility feature that can operate a Mac from an iPhone by scanning the screen | partly | Not a trackpad, but it does move the pointer
+[Universal Control](https://support.apple.com/en-us/102459) | Shares a real keyboard, mouse or trackpad between a Mac and an iPad | no | And not on iPhone
+[iPhone Mirroring](https://support.apple.com/en-us/120421) | Lets the Mac control the iPhone | no | It’s the other way round
+[Keynote Remote](https://support.apple.com/en-us/119886) | Changes slides in Keynote on a Mac | no | Slides only
+[iTunes Remote](https://apps.apple.com/us/app/itunes-remote/id284417350) | Controls the Music and TV apps on a Mac. Last updated in 2020 | no | Playback only
+[Remote in Control Center](https://support.apple.com/en-us/108778) | Controls Apple TV and some televisions | no | Not for a Mac
+[Virtual Trackpad](https://support.apple.com/guide/ipad/use-an-adjustable-onscreen-trackpad-on-ipad-ipadfd541198/ipados) | Puts a trackpad on the iPad’s screen to control the iPad | no | Only the iPad itself
+:::
 
-- **You want to change Keynote slides.** Use Keynote Remote. It’s free and made for it.
-- **You have an iPad next to your Mac and want more screen.** Use Sidecar.
-- **You have a keyboard and trackpad and want them to work on your iPad too.** Use Universal Control.
-- **You want your iPhone to move the Mac’s pointer, scroll and type.** Use a trackpad app.
+## What do you want to do?
 
-## What to use instead
+:::points
+- | Change Keynote slides | Use Keynote Remote. It’s free and made for it.
+- | Get more screen from an iPad | Use Sidecar.
+- | Use one keyboard and trackpad on Mac and iPad | Use Universal Control.
+- | Move the Mac’s pointer, scroll and type from an iPhone | Use a trackpad app.
+:::
 
-We make [Glide](/), a free, open-source app that does the last one. It gives you a multi-touch trackpad, a keyboard and a media remote. There are others, and some do things Glide doesn’t, such as working with Windows. Our [comparison of trackpad apps](/compare/best-iphone-trackpad-apps-for-mac) lists prices and limits.
+## A trackpad app
+
+We make [Glide](/), a free, open-source app with a multi-touch trackpad, a keyboard and a media remote. Others do things Glide doesn’t, such as working with Windows. Our [comparison of trackpad apps](/compare/best-iphone-trackpad-apps-for-mac) lists prices and limits.
 
 ## Questions
 

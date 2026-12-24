@@ -1,0 +1,91 @@
+/* Blocks used only by the compare pages; loaded after style.css. Markup is in blocks/compare.ts.
+   Weight comes from real app icons and big type. Glyphs stay small and quiet; colour carries meaning. */
+.article { --good: #6ee7a4; --bad: #ff8f99; --mute: #a9abba; --text: #c9cbd8 }
+.article:not(.shelf) > .note { max-width: 720px } .article:not(.shelf) > .c-wide { max-width: none }
+@media (min-width: 1000px) { .more ul { grid-template-columns: repeat(4, 1fr) } }
+.more h2 { margin-bottom: 18px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.c-app { display: block; flex: none; border-radius: 22.5%; background: #fff; outline: 1px solid rgb(255 255 255 / .14); outline-offset: -1px } .c-ico, .mark { display: block; flex: none } .pair { display: flex; gap: 14px }
+/* These pages open with the real icons, so the generic picture would only push them down. */
+.article:has(.lineup, .faceoff) > .banner { display: none }
+.article:not(.shelf) > .fine + p { font-size: 21px; line-height: 1.5; color: #e6e7f0 }
+.article h2 { font-size: 34px; margin-top: 52px }
+.prose .c-wide ul, .prose ul.c-wide { list-style: none; padding: 0 }
+
+/* The apps on this page */
+.lineup { margin-block: 22px 14px } .lineup ul { grid-template-columns: repeat(var(--n, 8), 1fr); gap: 16px } .n4 { --n: 4 } .n6 { --n: 6 }
+.lineup li > * { display: grid; justify-items: start; gap: 12px; text-decoration: none; color: #fff; font-size: 15px; line-height: 1.25 } .lineup a:hover span { text-decoration: underline }
+.prose .from { display: flex; align-items: center; gap: 14px; margin-bottom: 26px; padding-bottom: 26px; border-bottom: 1px solid var(--line); font: 600 23px/1.2 var(--display); letter-spacing: -.02em; color: #fff }
+
+/* Two sides */
+.faceoff { margin-block: 14px 10px; border-radius: 28px; background: var(--panel) }
+.ring, .choose { display: grid; grid-template-columns: 1fr 1fr } .ring > div, .choose > div { padding: 36px 40px 0 } .choose > div { padding-block: 30px 38px } :is(.ring, .choose) > div + div { border-left: 1px solid var(--line) }
+.ring > div { display: grid; justify-items: start; align-content: start } .ring .c-app { margin-bottom: 24px }
+.ring b { font: 600 25px/1.15 var(--display); letter-spacing: -.02em; text-wrap: balance } .ring strong { margin-top: 14px; font: 600 60px/1 var(--display); letter-spacing: -.045em } .ring div > span:last-child { margin-top: 8px; color: var(--mute); font-size: 17px; line-height: 1.4 }
+.prose .choose h2 { margin: 0 0 16px; padding-top: 26px; border-top: 1px solid var(--line); font-size: 19px; letter-spacing: -.01em }
+.choose ul { gap: 12px } .prose .choose li { display: flex; gap: 13px; color: #fff; line-height: 1.4 } .choose .c-ico { color: var(--mute); margin-top: 2px }
+
+/* Pick by reason: words on the left, the apps on the right */
+.prose .picks { gap: 0; border-top: 1px solid var(--line) } .prose .picks li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--line) }
+.article :is(.picks, .family, .note) h3 { margin: 0; font-size: 23px; color: #fff } .picks p { margin-top: 5px; font-size: 17px; line-height: 1.4 }
+.with { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 20px } .with:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr } .prose .pick-app { display: flex; align-items: center; gap: 12px; font-size: 16px; font-weight: 600; line-height: 1.2; text-decoration: none } .pick-app:hover span { text-decoration: underline }
+
+/* Versions of one app, or a few short points, in columns */
+.prose .family { grid-template-columns: repeat(var(--n), 1fr); gap: 32px 28px; margin-block: 8px } .family.n2 { --n: 2 }
+.prose .family li { max-width: 26em; padding-top: 22px; border-top: 1px solid var(--line); line-height: 1.45 } .family .c-app { margin-bottom: 18px } .family p { margin-top: 7px; font-size: 17px } .prose .family .cost { margin-top: 10px; color: #fff; font: 600 27px/1.1 var(--display); letter-spacing: -.03em }
+
+/* Feature grid: a real table, laid out as rows so it can restack on a phone */
+.versus { display: block } .versus thead { display: block; position: sticky; top: 0; z-index: 1; background: var(--glass); border-bottom: 1px solid rgb(255 255 255 / .3) } .versus tbody { display: block } .versus tbody + tbody { margin-top: 44px }
+.versus tr { display: grid; grid-template-columns: 1fr 1fr 1fr } .c4 tr { grid-template-columns: 1.1fr repeat(4, 1fr) }
+.versus th { text-align: left; font-weight: 600 } .versus thead th { display: flex; align-items: center; gap: 14px; padding: 12px 18px 16px; font: 600 21px/1.15 var(--display); letter-spacing: -.015em } .versus thead a { text-decoration-color: rgb(255 255 255 / .35) }
+.versus tbody tr > * { padding: 15px 18px; border-bottom: 1px solid var(--line) } .versus tbody th { padding-left: 0 }
+.versus tbody th > span { display: flex; align-items: center; gap: 13px; line-height: 1.3 } .versus tbody th .c-ico { color: var(--mute) }
+.versus .group { display: block } .versus .group > th { display: block; padding-block: 24px 14px; font: 600 25px/1.2 var(--display); letter-spacing: -.02em } .versus .group .c-app { width: 32px; height: 32px }
+.val { display: flex; gap: 10px; line-height: 1.35; color: var(--mute) } .val .mark { margin-top: 2px } .c-win .val { color: #fff; font-weight: 650 } .versus tbody:not(:has(.c-win)) .val:not(.no, .unknown) { color: #e6e7f0 } .c-win { background: rgb(255 255 255 / .055) } .who { display: none }
+.mark.yes { color: var(--good) } .mark.no { color: #858794 } .mark.part, .mark.unknown { color: var(--amber) } .mark.bad { color: var(--bad) }
+.c4 { font-size: 17px } .c4 tbody td, .c4 thead th { padding-inline: 12px } .c4 thead th { flex-direction: column; align-items: start; font-size: 19px }
+
+/* App rows */
+.prose .apps h3.group { margin: 44px 0 0; padding-bottom: 14px; border-bottom: 1px solid rgb(255 255 255 / .3); font-size: 27px } .prose .apps h3.group:first-child { margin-top: 8px }
+.apps > ul { gap: 0 !important } .prose .row { display: grid; grid-template-columns: 96px minmax(0, 1fr) 474px; gap: 0 26px; padding: 28px 0; border-bottom: 1px solid var(--line); scroll-margin-top: 12px }
+.row:target h3, .row:target h4 { text-decoration: underline; text-decoration-color: var(--cyan) }
+.row :is(h3, h4) { font: 600 25px/1.12 var(--display); letter-spacing: -.025em; margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px } .prose .row :is(h3, h4) a { text-decoration: none } .row :is(h3, h4) a:hover { text-decoration: underline }
+.row small { font: 400 15px var(--body); letter-spacing: 0; color: var(--mute) }
+.prose .row .best { margin: 7px 0 11px; color: #fff; line-height: 1.4 }
+.row .pm { gap: 5px } .prose .pm li { display: flex; gap: 9px; font-size: 16px; line-height: 1.4; color: var(--text) } .pm .c-ico { margin-top: 2px; color: var(--good) } .pm .con .c-ico { color: var(--mute) }
+.facts { display: grid; grid-template-columns: 134px 100px 1fr; gap: 13px 20px; align-content: start; font-size: 15px; line-height: 1.35; color: var(--mute) } .prose .facts dd { margin: 0; font-size: 15px; color: inherit }
+.facts :is(.price, .rate) { grid-row: span 3 } .facts b { display: block; font: 600 38px/.9 var(--display); letter-spacing: -.045em; color: #fff } .price dd > span { display: block; margin-top: 11px; text-wrap: balance }
+.stars { position: relative; display: block; width: fit-content; margin: 11px 0 3px; font: 14px/1 system-ui; letter-spacing: 1px; color: #45454f } .stars span + span { position: absolute; inset: 0 auto 0 0; overflow: hidden; color: #fff }
+.c-on dd > span + span { display: flex; flex-wrap: wrap; gap: 6px 12px } .os { display: grid; justify-items: center; gap: 3px; font-size: 13px; color: #fff } .os.off { opacity: .32 }
+.priv dd, .when dd { display: flex; align-items: center; gap: 8px; white-space: nowrap } .priv .good { color: var(--good) !important } .priv .bad { color: var(--bad) !important } .when.old { color: var(--amber) }
+
+/* Notes and history */
+.note { display: flex; gap: 20px; padding: 22px 24px; border-radius: 22px; background: var(--panel) } .note > .c-ico { color: var(--amber); margin-top: 1px } .note p { margin-top: 6px } .article .note h3 { font-size: 21px }
+.prose .timeline { list-style: none; padding: 0; gap: 0; border-top: 1px solid var(--line) } .prose .timeline li { display: grid; grid-template-columns: 150px 1fr; gap: 6px 20px; padding: 18px 0; border-bottom: 1px solid var(--line) }
+.timeline b { font: 600 25px/1.15 var(--display); letter-spacing: -.025em } .timeline p { display: flex; gap: 12px } .timeline .mark { margin-top: 3px }
+
+@media (max-width: 1080px) {
+  .prose .row { grid-template-columns: 80px minmax(0, 1fr); gap: 0 20px } .row > .c-app { width: 80px; height: 80px }
+  .facts { grid-column: 2; margin-top: 22px }
+  .lineup.n8 { --n: 4 } .lineup ul { row-gap: 26px } .family.n4 { --n: 2 }
+  .with { grid-template-columns: 1fr 1fr }
+}
+@media (max-width: 760px) {
+  .article:not(.shelf) > .fine + p { font-size: 19px }
+  .article h2 { font-size: 30px; margin-top: 40px }
+  .lineup ul { gap: 22px 10px } .lineup.n6 { --n: 3 } .lineup .c-app { width: 72px; height: 72px } .lineup .from .c-app { width: 44px; height: 44px } .lineup li > * { font-size: 14px; gap: 9px } .prose .from { font-size: 20px; margin-bottom: 20px; padding-bottom: 20px }
+  .ring > div { padding: 24px 20px 22px } .ring .c-app { width: 84px; height: 84px; margin-bottom: 18px } .ring .pair { gap: 8px } .ring .pair .c-app { width: 60px; height: 60px; margin-block: 12px 30px } .ring b { font-size: 20px } .ring strong { font-size: 44px; margin-top: 10px } .ring div > span:last-child { font-size: 15px }
+  .choose { grid-template-columns: 1fr } .choose > div { padding: 0 20px 24px } .prose .choose h2 { padding-top: 22px; font-size: 20px } .choose > div + div { border: 0 }
+  .prose .picks li { grid-template-columns: 1fr; gap: 16px }
+  .family, .prose .family.n2, .prose .family.n4 { --n: 1; gap: 24px } .prose .family li:has(.c-app) { display: grid; grid-template-columns: 72px 1fr; column-gap: 18px } .family .c-app { grid-row: span 3; width: 72px; height: 72px; margin: 0 } .family li:has(.c-app) > :not(.c-app) { grid-column: 2 }
+  .versus tr { grid-template-columns: 1fr 1fr } .versus thead td { display: none } .versus thead th { padding: 10px 0; font-size: 17px; gap: 10px } .versus thead .c-app { width: 40px; height: 40px } .versus thead .pair { gap: 5px } .versus thead .pair .c-app { width: 30px; height: 30px }
+  .versus tbody tr > * { padding-inline: 0 14px } .versus tbody tr { border-bottom: 1px solid var(--line) } .versus tbody tr > * { border: 0 } .versus tbody tr > th { grid-column: 1 / -1; padding-block: 14px 6px } .versus tbody tr > td { padding-block: 0 15px } .versus tbody th > span { gap: 10px; font-size: 16px; font-weight: 500; color: var(--mute) } .versus .group > th { padding-block: 20px 14px } .versus .group > th > span { font-size: 23px; font-weight: 600; color: #fff }
+  .c-win { background: none } .c4 thead { display: none } .c4 tbody { border-top: 1px solid var(--line) } .c4 tbody td { padding-inline: 0 14px } .c4 .who { display: flex; align-items: center; gap: 7px; margin-bottom: 4px; font-size: 14px; color: var(--mute) }
+  .note { gap: 14px; padding: 20px } .note > .c-app { width: 52px; height: 52px }
+  .prose .timeline li { grid-template-columns: 1fr }
+}
+@media (max-width: 560px) {
+  .prose .row { grid-template-columns: 76px minmax(0, 1fr); gap: 0 16px; padding: 24px 0 } .row > .c-app { width: 76px; height: 76px } .row :is(h3, h4) { font-size: 23px }
+  .row .say { display: contents } .row :is(h3, h4) { align-self: center; align-content: center } .prose .row .best, .row .pm { grid-column: 1 / -1 } .prose .row .best { margin: 14px 0 10px }
+  .facts { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; gap: 16px 18px; margin-top: 20px } .facts :is(.price, .rate) { grid-row: auto } .facts .c-on { grid-column: 1 / -1 } .c-on dd > span + span { gap: 6px 22px }
+}

@@ -1,0 +1,51 @@
+/* Blocks used only by the engineering pages; loaded after style.css. */
+.article { grid-template-columns: minmax(0, 1fr) }
+.fig { margin-block: 26px 30px; display: grid; gap: 24px; grid-template-columns: minmax(0, 1fr) }
+.fig .title { font: 600 21px/1.25 var(--display); letter-spacing: -.015em; color: #fff; text-wrap: balance } .fig .title ~ .title { font-size: 17px; margin-top: 22px }
+.fig figcaption { font-size: 15px; line-height: 1.5; color: var(--soft); max-width: 46em; text-wrap: pretty } .fig figcaption a { color: #fff } .fig figcaption code { padding: 0; background: none }
+.fig svg { display: block; width: 100%; height: auto; overflow: visible; font: 450 15px var(--body); font-variant-numeric: tabular-nums }
+.fig svg text:not([fill]) { fill: #fff } .fig svg.slim { font-size: 13px; display: none } .fig svg path, .fig svg rect { fill: none }
+.fig svg .b { font-weight: 650 } .fig svg .mono { font-family: var(--mono) } .fig svg .halo { paint-order: stroke; stroke: var(--glass); stroke-width: 6; stroke-linejoin: round }
+
+/* Pointer replays */
+.replays { position: relative } .fig .play, .listing button { border: 0; border-radius: 99px; padding: 5px 15px; background: #2b2b32; color: #fff; font: 600 15px/1.5 var(--body) } .fig .play:hover, .listing button:hover { background: #474754 }
+.replays .play { position: absolute; right: 0; top: -9px }
+
+/* Curve explorer */
+.explore { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 40px } .explore[hidden] { display: none }
+.explore label { display: grid; gap: 6px; font-size: 16px } .explore label span { display: flex; justify-content: space-between; gap: 12px } .explore label output { color: #fff; font-weight: 650; font-variant-numeric: tabular-nums }
+.explore input { width: 100%; height: 30px; margin: 0; background: none; appearance: none; cursor: pointer }
+.explore input::-webkit-slider-runnable-track { height: 2px; background: #62646f } .explore input::-moz-range-track { height: 2px; background: #62646f }
+.explore input::-webkit-slider-thumb { appearance: none; width: 22px; height: 22px; margin-top: -10px; border-radius: 50%; background: #fff; border: 0 } .explore input::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; background: #fff; border: 0 }
+.explore p { grid-column: 1 / -1; font-size: 18px; color: #fff } .explore .big { font: 600 38px/1 var(--display); margin-inline: 4px; font-variant-numeric: tabular-nums }
+.live .you { stroke: #fff; stroke-width: 3; stroke-linecap: round } .live .hair { stroke: #fff; stroke-width: 1; stroke-dasharray: 3 4 } .live circle { fill: #fff; stroke: var(--glass); stroke-width: 2 }
+.fig:has(.live path) svg { cursor: crosshair; touch-action: pan-y }
+.fig summary { cursor: pointer; width: fit-content; font-size: 16px } .fig .scroll { overflow-x: auto; margin-top: 12px }
+
+/* Tables that are figures */
+.fig table { border-collapse: collapse; width: 100%; font-size: 16px; line-height: 1.35; font-variant-numeric: tabular-nums } .fig th, .fig td { text-align: left; vertical-align: top; padding: 11px 16px 11px 0; border-bottom: 1px solid var(--line); font-weight: 450 } .fig td { color: #c9cbd8 } .fig thead th { font-weight: 450; color: var(--soft) }
+.where .u { color: var(--cyan) } .where .t, .attacks .bad { color: var(--pink) } .attacks td { width: 17% } .where td { width: 12% } .where td:last-child { width: 40% }
+.crumbs td { text-align: center; padding-inline: 0; font-size: 19px; color: #62646f } .crumbs .on { color: var(--cyan); font-weight: 650 } .crumbs .sum { color: #fff; text-align: right; font-weight: 650; font-size: 17px } .fig .crumbs th { width: 11em }
+
+/* The keys table scrolls rather than breaking its names. */
+.article .table code { overflow-wrap: normal; padding: 0; background: none }
+
+/* Bytes */
+.hex { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; font: 500 34px/1 var(--mono) } .hex span, .parts b { color: var(--k) }
+.a { --k: #fff } .b { --k: var(--cyan) } .c { --k: var(--pink) } .d { --k: var(--amber) }
+.prose .fig .parts { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; font-size: 16px; line-height: 1.4; margin-top: -12px } .parts li { border-top: 1.5px solid var(--k); padding: 10px 10px 0 0 } .parts li + li { grid-column: span 2 } .parts b { display: block; font-weight: 600 } .prose .parts b { color: var(--k) }
+.others { display: grid; grid-template-columns: 2fr 5fr; gap: 8px; margin-top: 14px } .others > div { display: grid; gap: 10px } .others p { font-size: 16px; line-height: 1.4 } .others .hex { font-size: 24px; display: flex; gap: 16px }
+
+/* Code */
+.listing { background: var(--panel); border-radius: 22px; overflow: hidden } .listing .lang { display: flex; justify-content: space-between; align-items: center; min-height: 46px; padding: 8px 10px 0 22px; font-size: 15px; color: var(--soft) }
+.article .listing pre { background: none; border-radius: 0; padding: 8px 22px 20px } .listing i { font-style: normal } .listing .rem { color: #9a9cad } .listing .str { color: #ffcb7d } .listing .key { color: #ff8fcb } .listing .num { color: #ffcb7d } .listing .type { color: #8fdcff } .listing .call { color: #b3bdff }
+
+.article:not(.shelf) > :is(.fig, .listing) { max-width: 960px }
+@media (max-width: 899px) { .fig svg.broad { display: none } .fig svg.slim { display: block; max-width: 560px } }
+@media (max-width: 640px) {
+  .explore { grid-template-columns: 1fr } .explore p { font-size: 17px }
+  .article .table th, .article .table td { min-width: 0; padding: 11px 8px } .article .table { padding-inline: 6px } .article .table code { font-size: .74em }
+  .fig table { font-size: 15px } .fig th, .fig td { padding-right: 10px } .where th:last-child, .where td:last-child { display: none } .attacks td { width: 25% } .where td:nth-child(-n+3) { width: 15% }
+  .hex { font-size: 23px } .others .hex { font-size: 23px } .prose .fig .parts { grid-template-columns: 1fr; margin: 0; gap: 12px } .parts li + li { grid-column: auto } .parts li { border: 0; padding: 0 } .others { grid-template-columns: 2fr 3fr }
+  .fig .crumbs th { display: block; width: auto; border: 0; padding-bottom: 0; white-space: nowrap } .crumbs tr { display: grid; grid-template-columns: repeat(10, 1fr) 3.4em } .fig .crumbs th { grid-column: 1 / -1 } .fig .crumbs td { padding: 4px 0 12px }
+}

@@ -6,34 +6,73 @@ order: 4
 
 Choose Mobile Mouse if you want to wave the phone like a remote, use an Apple Watch, control a Windows PC, or connect without installing anything on the computer. Choose [Glide](/) if you want a free trackpad and keyboard for a Mac.
 
+:::faceoff
+thing: glide
+big: Free
+price | You want a free trackpad and keyboard
+mac | You only use a Mac
+code | You want open source
+---
+thing: mobile-mouse
+big: $9.99
+note: with optional extras
+wave | You want to wave the phone like a remote
+watch | You want an Apple Watch app
+windows | You also have a Windows PC
+noinstall | You can’t install anything on the computer (that’s its separate Bluetooth app)
+:::
+
 We make Glide. Facts about Mobile Mouse are from its App Store pages and [website](https://mobilemouse.com/compare/), checked on 25 December 2026.
 
-| | Glide: Trackpad for Mac | [Mobile Mouse](https://apps.apple.com/us/app/id289616509) |
-| --- | --- | --- |
-| Price | Free | $9.99, with optional extras |
-| Computers | Mac | Mac, Windows |
-| Scroll and three-finger swipes | Yes | Yes |
-| Pinch to zoom | No | [Yes](https://mobilemouse.com/setup/) |
-| Air mouse | No | Yes |
-| Apple Watch app | No | Yes |
-| Media remote with what’s playing | Yes | Yes |
-| Without shared Wi-Fi | Hotspot, or directly | Directly to a Mac, or through its paid Cloud service |
-| Over the internet | No | Yes, with Cloud, $1.99 a month or $7.99 a year |
-| Code or password | Always | You can set one |
-| Privacy label | No data collected | No data collected |
-| Open source | Yes, MIT | No |
-| Ratings | New, none yet | 4.54 from 2,525 |
+## Side by side
+
+:::versus
+| glide | mobile-mouse
+# glide: Glide is ahead
+price | Price | Free | $9.99, with optional extras
+key | Code or password | + Always | ~ You can set one
+code | Open source | + Yes, MIT | - No
+# mobile-mouse: Mobile Mouse is ahead
+mac | Computers | Mac | Mac, Windows
+pinch | Pinch to zoom | - No | + [Yes](https://mobilemouse.com/setup/)
+wave | Air mouse | - No | + Yes
+watch | Apple Watch app | - No | + Yes
+globe | Over the internet | - No | + Yes, with Cloud, $1.99 a month or $7.99 a year
+star | Ratings | New, none yet | 4.54 from 2,525
+# About even
+swipe | Scroll and three-finger swipes | + Yes | + Yes
+play | Media remote with what’s playing | + Yes | + Yes
+nowifi | Without shared Wi-Fi | + Hotspot, or directly | + Directly to a Mac, or through its paid Cloud service
+shield | Privacy label | + No data collected | + No data collected
+:::
 
 ## Mobile Mouse is four apps
 
-They have similar names, so check which one you’re buying.
+The names are similar, so check which one you’re buying.
 
-- **Mobile Mouse** is the $9.99 one above. It needs a program on the computer.
-- **[Mobile Mouse Cloud](https://apps.apple.com/us/app/id356395556)** is free to download and costs $4.99 a month or $24.99 a year.
-- **[Mobile Mouse Bluetooth](https://apps.apple.com/us/app/id6749246683)** needs nothing on the computer. It costs $4.99 a month, $29.99 a year or $39.99 once.
-- **[Mobile Mouse USB](https://apps.apple.com/us/app/id6759974586)** works with a USB adapter from the same company.
+:::family
+thing: mobile-mouse
+title: Mobile Mouse
+big: $9.99
+text: The one compared above. Needs a program on the computer.
 
-The Bluetooth one is a real advantage for a work computer you can’t install software on. Glide can’t do that.
+thing: mobile-mouse-cloud
+title: [Mobile Mouse Cloud](https://apps.apple.com/us/app/id356395556)
+big: $4.99 a month
+text: Or $24.99 a year. Free to download.
+
+thing: mobile-mouse-bluetooth
+title: [Mobile Mouse Bluetooth](https://apps.apple.com/us/app/id6749246683)
+big: $4.99 a month
+text: Or $29.99 a year, or $39.99 once. Needs nothing on the computer.
+
+thing: mobile-mouse-usb
+title: [Mobile Mouse USB](https://apps.apple.com/us/app/id6759974586)
+big: Needs an adapter
+text: Works with a USB adapter from the same company.
+:::
+
+The Bluetooth one is a real advantage on a work computer you can’t install software on. Glide can’t do that.
 
 ## Which feels better?
 

@@ -6,31 +6,64 @@ order: 6
 
 Buy a trackpad if you’ll use it at a desk every day. Use your iPhone if you want to control the Mac from the couch, need a spare for a few days, or already have too much in your bag. A free app such as [Glide](/) costs nothing to try first.
 
-| | iPhone with Glide | [Magic Trackpad](https://www.apple.com/shop/product/mxk93am/a/magic-trackpad-usb%E2%80%91c-white-multi-touch-surface) |
-| --- | --- | --- |
-| Price | Free, if you have the phone | $129 in white, $149 in black |
-| Size | As big as your phone, or iPad | Much bigger than a phone |
-| You can feel the click | A light tap from the phone | Yes, and Force Touch |
-| Pinch, rotate | No | Yes |
-| Scroll and three-finger swipes | Yes | Yes |
-| Keyboard and media remote | Yes | No |
-| Works across the room | Yes | It isn’t built for it |
-| Works at the login screen | No | Yes |
-| Needs something installed | Yes, on both | No |
-| Oldest macOS | 14 | 15.1 for the USB-C version |
+:::faceoff
+thing: iphone
+big: Free
+note: if you have the phone
+couch | You’re on the couch
+broken | Your trackpad broke and you need a spare
+bag | You’re travelling and your bag is full
+mini | You have a Mac mini you touch twice a week
+---
+thing: magic
+big: $129
+note: in white, $149 in black
+desk | You work at a desk every day
+click | You want to press and feel the click
+pinch | You pinch and rotate
+login | You need it from the moment the Mac starts
+:::
 
-The price is from Apple’s US store on 25 December 2026.
+We make Glide. The price is from Apple’s US store on 25 December 2026.
 
-## Where the Magic Trackpad is simply better
+## Side by side
 
-At a desk, for hours, it wins and it isn’t close. Your hand rests on it, you can press anywhere, and you don’t have to unlock it or answer a call on it. It works from the moment the Mac starts. If you use a desktop Mac every day and like gestures, it’s worth the money.
+:::versus
+| iphone | magic
+# magic: The Magic Trackpad is ahead
+size | Size | As big as your phone, or iPad | Much bigger than a phone
+click | You can feel the click | ~ A light tap from the phone | + Yes, and Force Touch
+pinch | Pinch, rotate | - No | + Yes
+login | Works at the login screen | - No | + Yes
+install | Needs something installed | Yes, on both | No
+# iphone: The iPhone is ahead
+price | Price | Free, if you have the phone | $129 in white, $149 in black
+keyboard | Keyboard and media remote | + Yes | - No
+couch | Works across the room | + Yes | ~ It isn’t built for it
+mac | Oldest macOS | 14 | 15.1 for the USB-C version
+# About even
+swipe | Scroll and three-finger swipes | + Yes | + Yes
+:::
 
-## Where the phone is better
+## At a desk, buy the trackpad
 
-- **On the couch.** A phone fits in one hand and includes a keyboard for searching.
-- **When something breaks.** If your laptop’s trackpad stops, the phone is already in your pocket. [Here’s how to get going](/guides/mac-trackpad-not-working).
-- **On a trip.** Nothing extra to pack or charge.
-- **For the Mac mini you touch twice a week.** $129 is a lot for that.
+For hours of work it wins, and it isn’t close. Your hand rests on it, you can press anywhere, and you don’t have to unlock it or answer a call on it. If you use a desktop Mac every day and like gestures, it’s worth the money.
+
+## Everywhere else, use the phone
+
+:::family
+title: On the couch
+text: It fits in one hand and has a keyboard for searching.
+
+title: When something breaks
+text: It’s already in your pocket. [Here’s how to get going](/guides/mac-trackpad-not-working).
+
+title: On a trip
+text: Nothing extra to pack or charge.
+
+title: For a rarely used Mac mini
+text: $129 is a lot for something you touch twice a week.
+:::
 
 An iPad sits between the two. It has plenty of room, though still no click you can feel.
 

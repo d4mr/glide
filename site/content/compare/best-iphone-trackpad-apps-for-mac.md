@@ -6,52 +6,141 @@ order: 1
 
 The right app depends on what else you own. For a Mac and an iPhone, [Glide](/) and Mouse · Keyboard are both free, private and need no account. If you also use Windows, look at Remote Mouse or Unified Remote. If you can’t install anything on the Mac, look at Mobile Mouse Bluetooth.
 
-**We make Glide**, so weigh this page with that in mind. We haven’t used every app here. Prices, ratings, dates and privacy labels are from the US App Store on 25 December 2026, and features are what each developer says. There’s no ranking, because we can’t judge that fairly.
+:::lineup
+apps: #glide, #kde-connect, #mouse-keyboard, #remote-mouse, #remote-mouse-and-keyboard, #unified-remote, #mobile-mouse, #rowmote-pro
+:::
 
-## At a glance
+**We make Glide**, so weigh this page with that in mind. We haven’t used every app here.
 
-| App | Price | Works with | Rating | Last update | Privacy label |
-| --- | --- | --- | --- | --- | --- |
-| [Glide: Trackpad for Mac](https://apps.apple.com/app/id6850888997) | Free | Mac | New, none yet | Dec 2026 | Not collected |
-| [Mouse · Keyboard](https://apps.apple.com/us/app/id1515294700) | Free | Mac, Windows | 4.65 (2,534) | Dec 2026 | Not collected |
-| [Remote Mouse](https://apps.apple.com/us/app/id385894596) | Free with ads. Pro $1.49 a month or $13.99 a year | Mac, Windows, Linux | 4.61 (19,073) | Dec 2026 | Used to track you |
-| [Remote, Mouse and Keyboard](https://apps.apple.com/us/app/id629019487) | Free, then $9.99 a month or $19.99 once | Mac, Windows, TVs | 4.45 (14,712) | Dec 2026 | Not linked to you |
-| [Mobile Mouse](https://apps.apple.com/us/app/id289616509) | $9.99, with optional extras | Mac, Windows | 4.54 (2,525) | Oct 2026 | Not collected |
-| [Unified Remote](https://apps.apple.com/us/app/id825534179) | Free, full version $4.99 once | Mac, Windows, Linux | 3.79 (300) | Oct 2026 | Not collected |
-| [KDE Connect](https://apps.apple.com/us/app/id1580245991) | Free | Mac, Windows, Linux | 4.19 (283) | Dec 2026 | Not collected |
-| [Rowmote Pro](https://apps.apple.com/us/app/id315316036) | $4.99 | Mac | 4.22 (107) | Nov 2022 | Not linked to you |
+## Pick by what you need
 
-All of these need a small companion app on the computer.
+:::pick
+title: Just a Mac
+apps: #glide, #mouse-keyboard
+text: Both are free. You’ll know within a minute whether the pointer feels right.
 
-## Who each one suits
+title: Windows, Linux or Android too
+apps: #remote-mouse, #unified-remote, #kde-connect
+text: Not Glide. It only works with a Mac.
 
-**Glide** is for people with a Mac who want the phone to feel like the trackpad they already have. It uses the Mac trackpad’s own acceleration curve, does three-finger swipes, and shows what’s playing. It’s open source. It’s also brand new, has no Windows version and can’t pinch to zoom.
+title: Nothing installed on the Mac
+apps: mobile-mouse-bluetooth
+text: It connects over Bluetooth. $4.99 a month, $29.99 a year or $39.99 once.
 
-**Mouse · Keyboard** is the closest free alternative. It works with Windows as well, and its developer says connections use HTTPS and need approval on the computer. Its listing doesn’t mention media controls, and it isn’t open source.
+title: See the Mac’s screen
+apps: screens, jump-desktop
+text: You need [remote desktop](/compare/trackpad-app-vs-remote-desktop), not a trackpad app.
+:::
 
-**Remote Mouse** is the one most articles recommend. It has been around for years and adds Linux, an Android app, an Apple Watch app and Bluetooth. The free version has ads. Its [security history](/compare/glide-vs-remote-mouse) is worth reading first.
+## The eight apps
 
-**Remote, Mouse and Keyboard**, once called Remote Control for Mac, does the most. It can show the computer’s screen, run scripts and control televisions. You pay for that.
+Grouped by price, then A to Z. It isn’t a ranking, because we can’t judge that fairly. All eight need a small companion app on the computer.
 
-**Mobile Mouse** is a one-off purchase with an air mouse, where you wave the phone, and an Apple Watch app. A separate app, [Mobile Mouse Bluetooth](https://apps.apple.com/us/app/id6749246683), needs nothing installed on the computer. It costs $4.99 a month, $29.99 a year or $39.99 once.
+:::apps
+# Free
+app: glide
+price: Free
+on: Mac
+rating: New, none yet
+updated: Dec 2026
+privacy: none
+best: For a phone that feels like the trackpad you already have.
++ The Mac trackpad’s own acceleration curve
++ Three-finger swipes, and shows what’s playing
++ Open source
+- Brand new, no Windows, no pinch to zoom
 
-**Unified Remote** suits a mixed household, with remotes for many Windows and Linux programs. It needs iOS 18.
+app: kde-connect
+price: Free
+on: Mac, Windows, Linux
+rating: 4.19 (283)
+updated: Dec 2026
+privacy: none
+best: For moving files and the clipboard between devices as well.
++ Does much more than pointing
++ Open source
+- Strongest on Linux
 
-**KDE Connect** is open source and does much more than pointing: it shares files and the clipboard between devices. It’s strongest on Linux.
+app: mouse-keyboard
+price: Free
+on: Mac, Windows
+rating: 4.65 (2,534)
+updated: Dec 2026
+privacy: none
+best: The closest free alternative to Glide, and it does Windows.
++ Its developer says connections use HTTPS and need approval on the computer
+- Listing doesn’t mention media controls
+- Not open source
 
-**Rowmote Pro** has remotes for more than 40 Mac apps. It hasn’t been updated since 2022.
+# Free to start
+app: remote-mouse
+price: Free
+note: with ads. Pro $1.49 a month or $13.99 a year
+on: Mac, Windows, Linux
+rating: 4.61 (19,073)
+updated: Dec 2026
+privacy: track
+best: The one most articles recommend. It’s been around for years.
++ Android and Apple Watch apps, and Bluetooth
+- Ads in the free version
+- Read its [security history](/compare/glide-vs-remote-mouse) first
 
-## One to be careful with
+app: remote-mouse-and-keyboard
+price: Free
+note: then $9.99 a month or $19.99 once
+on: Mac, Windows, TVs
+rating: 4.45 (14,712)
+updated: Dec 2026
+privacy: unlinked
+best: Does the most, and you pay for that. Once called Remote Control for Mac.
++ Shows the computer’s screen, runs scripts, controls TVs
 
-**WiFi Mouse** still appears in lists of recommendations. Its [iPhone app](https://apps.apple.com/us/app/id629552573) was last updated in April 2018, and it has no privacy details.
+app: unified-remote
+price: Free
+note: full version $4.99 once
+on: Mac, Windows, Linux
+rating: 3.79 (300)
+updated: Oct 2026
+privacy: none
+best: For a home with several kinds of computer.
++ Remotes for many Windows and Linux programs
+- Needs iOS 18
 
-## How to choose
+# Paid
+app: mobile-mouse
+price: $9.99
+note: with optional extras
+on: Mac, Windows
+rating: 4.54 (2,525)
+updated: Oct 2026
+privacy: none
+best: For waving the phone like a remote.
++ Air mouse and an Apple Watch app
++ [Mobile Mouse Bluetooth](https://apps.apple.com/us/app/id6749246683), a separate app, needs nothing on the computer
 
-1. **Do you need Windows, Linux or Android?** Then not Glide.
-2. **Can you install something on the Mac?** If not, Mobile Mouse Bluetooth.
-3. **Do you need to see the Mac’s screen?** Then use [remote desktop software](/compare/trackpad-app-vs-remote-desktop).
-4. **Does it ask for a code or approval before it connects?** If not, skip it.
-5. **Otherwise** try the free ones. You’ll know within a minute whether the pointer feels right.
+app: rowmote-pro
+price: $4.99
+on: Mac
+rating: 4.22 (107)
+updated: Nov 2022
+privacy: unlinked
+best: For its remotes for more than 40 Mac apps.
+- Not updated since 2022
+:::
+
+Prices, ratings, dates and privacy labels are from the US App Store on 25 December 2026. Features are what each developer says.
+
+## Before you install one
+
+:::note
+wifi-mouse | Be careful with WiFi Mouse
+It still appears in lists of recommendations. Its [iPhone app](https://apps.apple.com/us/app/id629552573) was last updated in April 2018, and it has no privacy details.
+:::
+
+:::note
+key | Skip any app that connects without asking
+It should want a code or an approval before it can control your Mac.
+:::
 
 ## Questions
 

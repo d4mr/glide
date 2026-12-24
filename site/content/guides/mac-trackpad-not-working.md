@@ -4,34 +4,50 @@ description: Turn the pointer back on with Option-Command-F5, check the setting 
 updated: 2026-12-25
 order: 4
 
-First get a pointer back: press **Option-Command-F5** and turn on Mouse Keys, which lets you move the pointer from the keyboard. Then check that no forgotten mouse is connected, plug in the charger and restart. If the trackpad is broken, your iPhone can stand in until it’s repaired.
+First get a pointer back: press <kbd>Option</kbd> <kbd>Command</kbd> <kbd>F5</kbd> together and turn on Mouse Keys, which lets you move the pointer from the keyboard. Then check that no forgotten mouse is connected, plug in the charger and restart. If the trackpad is broken, your iPhone can stand in until it’s repaired.
+
+:::battery
+Raised, stiff, or the case won’t close flat? Stop. | That can mean a swollen battery. Shut the Mac down, don’t press on it, and take it to Apple or an authorized repairer.
+:::
 
 ## Get a pointer without a trackpad
 
-Press **Option-Command-F5**, or press Touch ID three times quickly. The Accessibility Shortcuts panel opens. Choose Mouse Keys and press Return.
+Press these together, or press Touch ID three times quickly. In the panel that opens, choose Mouse Keys and press <kbd>Return</kbd>.
 
-With [Mouse Keys](https://support.apple.com/guide/mac-help/use-your-keyboard-like-a-mouse-mh27469/mac) on, these keys move the pointer:
+:::keys
+((opt+cmd+f5)) | Open the Accessibility Shortcuts panel
+:::
 
-| Key | What it does |
-| --- | --- |
-| 7 8 9, U O, J K L | Move in that direction |
-| I | Click |
-| M | Hold the button down, to drag |
-| . | Let go |
+[Mouse Keys](https://support.apple.com/guide/mac-help/use-your-keyboard-like-a-mouse-mh27469/mac) turns these keys into a mouse:
+
+:::mousekeys
+move | 7 8 9 U O J K L | Move in that direction
+click | I | Click
+hold | M | Hold the button down, to drag
+let | . | Let go
+:::
 
 You can’t type while it’s on. Open the panel again to switch it off.
 
-If you’d rather not use a pointer at all, these always work: **Command-Space** to open Spotlight and start any app, **Command-Tab** to switch apps, and **Control-F2** to reach the menu bar (add Fn on a laptop).
+## Or skip the pointer
+
+These always work:
+
+:::keys
+((cmd+space)) | Open Spotlight and start any app
+((cmd+tab)) | Switch apps
+((ctrl+f2)) | Reach the menu bar. Add Fn on a laptop
+:::
 
 ## Try these fixes
 
-1. **Turn off nearby mice and trackpads.** macOS has a setting that ignores the built-in trackpad when another one is connected. A mouse in your bag can set it off. It’s in System Settings, under Accessibility, then [Pointer Control](https://support.apple.com/guide/mac-help/change-pointer-control-settings-accessibility-unac899/mac).
-2. **Plug in the charger.** Apple says a [low-battery alert can be hidden](https://support.apple.com/guide/mac-help/pointer-move-trackpad-mchlp2857/mac) while the pointer is stuck.
-3. **Use one finger, and check your hand.** A palm or a second finger resting on the trackpad can stop the pointer.
-4. **Restart.** Press Control-Command and the power button if you can’t reach the Apple menu. This restarts straight away, so save your work first.
-5. **Clean it.** Shut down, unplug, and wipe with a soft, slightly damp cloth. [Apple’s cleaning advice](https://support.apple.com/en-us/103258) lists what to avoid.
-
-**Stop if the trackpad is raised, stiff, or the case doesn’t close flat.** That can mean a swollen battery. Shut the Mac down, don’t press on it, and take it to Apple or an authorized repairer.
+:::checks
+mouse | Turn off nearby mice and trackpads | System Settings › Accessibility › [Pointer Control](https://support.apple.com/guide/mac-help/change-pointer-control-settings-accessibility-unac899/mac) | A setting there ignores the built-in trackpad when another one is connected. A mouse in your bag can set it off.
+bolt | Plug in the charger | | Apple says a [low-battery alert can be hidden](https://support.apple.com/guide/mac-help/pointer-move-trackpad-mchlp2857/mac) while the pointer is stuck.
+hand | Use one finger, and check your hand | | A palm or a second finger resting on the trackpad can stop the pointer.
+restart | Restart | Can’t reach the Apple menu? ((ctrl+cmd+power)) | The keys restart it straight away, so save your work first.
+drop | Clean it | | Shut down, unplug, and wipe with a soft, slightly damp cloth. [Apple’s cleaning advice](https://support.apple.com/en-us/103258) lists what to avoid.
+:::
 
 If none of this helps, it’s probably a hardware fault, and Apple’s advice is to have it looked at.
 
@@ -39,14 +55,16 @@ If none of this helps, it’s probably a hardware fault, and Apple’s advice is
 
 [Glide](/) turns an iPhone or iPad into a trackpad for the Mac, with scrolling and three-finger swipes. It’s free. You can install it with only the keyboard:
 
-1. Press **Command-Space**, type `Safari` and press Return. Press **Command-L**, type `glide.d4mr.com/download/mac` and press Return.
-2. In the Finder, press **Option-Command-L** to open Downloads. Select Glide by typing its first letters, and press **Command-O**.
-3. Select Glide in the window that opens and press **Command-C**. Press **Shift-Command-A** for Applications, then **Command-V**.
-4. Select Glide there and press **Command-O**.
-5. Turn on Mouse Keys for the last step, which is giving Glide permission in System Settings. [What macOS asks and why](/guides/macos-system-app-protection-override).
-6. On the iPhone, [get Glide](https://apps.apple.com/app/id6850888997), tap your Mac and type the code from Glide’s menu.
+:::keysteps
+Download it | ((cmd+space)) then type `Safari` ((return)) ;; ((cmd+l)) then type `glide.d4mr.com/download/mac` ((return))
+Open the download | In the Finder, ((opt+cmd+l)) opens Downloads ;; Type Glide’s first letters to select it, then ((cmd+o))
+Copy it to Applications | Select Glide in the window that opens, then ((cmd+c)) ;; ((shift+cmd+a)) for Applications, then ((cmd+v))
+Open Glide | Select it there, then ((cmd+o))
+Give it permission | Turn on Mouse Keys for this one. It’s in System Settings. [What macOS asks and why](/guides/macos-system-app-protection-override).
+Connect the iPhone | [Get Glide](https://apps.apple.com/app/id6850888997), tap your Mac and type the code from Glide’s menu.
+:::
 
-A USB mouse is quicker if you have one. And if the keyboard is broken too, you’ll need to borrow one, because no phone app can install itself.
+A USB mouse is quicker if you have one. If the keyboard is broken too, you’ll need to borrow one, because no phone app can install itself.
 
 ## Questions
 

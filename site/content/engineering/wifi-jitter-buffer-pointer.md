@@ -6,6 +6,9 @@ order: 7
 
 A wireless pointer stutters because Wi-Fi delivers packets in clumps: three moves in one millisecond, then nothing for twenty. If you apply each one as it arrives, the pointer steps. A jitter buffer holds the movement back for a few milliseconds and replays it at the pace your finger drew it.
 
+:::stutter
+:::
+
 Video calls do the same for sound. [Glide](/) has it as an option called Motion smoothing, and it’s off by default.
 
 ## Why it’s off by default
@@ -14,11 +17,17 @@ Smoothing costs delay. On good Wi-Fi, moving at once feels better than moving ev
 
 ## How it works
 
+:::playout
+:::
+
 **1. Stamp every sample.** The phone sends the time it read the finger, not the time it sent the packet. Without that, the Mac can’t tell a slow finger from a slow network.
 
 **2. Match the two clocks.** The phone’s clock and the Mac’s don’t agree, and they don’t have to. Take arrival time minus sample time for every packet in the last two seconds. The smallest result came from the fastest packet, so use it as the offset.
 
 **3. Measure the lateness.** Compare the other packets with that fastest one. Glide takes the 95th percentile, adds the usual time between samples and one millisecond, and uses that as the wait.
+
+:::wait
+:::
 
 **4. Grow fast, shrink slowly.** When the network gets worse, the wait should catch up at once. When it improves, ease off, or the pointer speeds up and slows down as you watch.
 

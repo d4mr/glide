@@ -1,14 +1,14 @@
 import { resolve } from 'node:path'
 import { defineConfig } from 'vite'
 import { cloudflare } from '@cloudflare/vite-plugin'
-import { build, homeSchema } from './pages.ts'
+import { build, homeSchema, illustrate } from './pages.ts'
 
 const page = (name: string) => resolve(import.meta.dirname, `${name}.html`)
 
 export default defineConfig({
   plugins: [cloudflare(), {
     name: 'home-schema',
-    transformIndexHtml: { order: 'pre', handler: (html, { path }) => path === '/index.html' ? html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(homeSchema(html))}</script>\n</head>`) : html },
+    transformIndexHtml: { order: 'pre', handler: (html, { path }) => path === '/index.html' ? illustrate(html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(homeSchema(html))}</script>\n</head>`)) : html },
   }],
   environments: {
     client: {

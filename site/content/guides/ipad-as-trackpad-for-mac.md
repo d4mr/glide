@@ -6,32 +6,44 @@ order: 5
 
 Install [Glide](/) on the iPad and the Mac, tap your Mac’s name and type the six-digit code. The iPad’s screen becomes a large multi-touch trackpad for the Mac. It’s free and works on any iPad with iPadOS 17 or later.
 
-## Try Apple’s own features first
+## Set it up
+
+:::steps
+dmg | Put Glide on the Mac | [Download it](/download/mac), drag it to Applications and open it. Allow it to control the computer when macOS asks.
+appstore | Get it on the iPad | It’s the same app as on iPhone, from the [App Store](https://apps.apple.com/app/id6850888997).
+code | Tap your Mac, type the code | Open Glide on the iPad and allow Local Network access first. The code is in Glide’s menu on the Mac.
+:::
+
+## Or use what Apple gives you
 
 One of these may already do what you want.
 
-- **[Sidecar](https://support.apple.com/en-us/102597)** makes the iPad a second display. With iPadOS 27 and macOS 27 you can also touch Mac windows and menus on it. The iPad has to be within about 10 metres and use the same Apple Account.
-- **[Universal Control](https://support.apple.com/en-us/102459)** shares a real keyboard, mouse or trackpad between the two. If your iPad has a keyboard case with a trackpad, it can control the Mac.
+:::points
+- | [Sidecar](https://support.apple.com/en-us/102597) | Makes the iPad a second display. With iPadOS 27 and macOS 27 you can also touch Mac windows and menus on it. The iPad has to be within about 10 metres and use the same Apple Account.
+- | [Universal Control](https://support.apple.com/en-us/102459) | Shares a real keyboard, mouse or trackpad between the two. If your iPad has a keyboard case with a trackpad, it can control the Mac.
+:::
 
-Neither one makes the iPad’s screen a trackpad, where you slide a finger anywhere and the pointer follows. For that you need an app. It also helps when the Mac is someone else’s, since Glide doesn’t need the same Apple Account.
+Neither makes the iPad’s screen a trackpad, where you slide a finger anywhere and the pointer follows. For that you need an app. Glide also works when the Mac is someone else’s, because it doesn’t need the same Apple Account.
 
-## Set it up
+## The same gestures, with more room
 
-1. [Download Glide for Mac](/download/mac), drag it to Applications and open it. Allow it to control the computer when macOS asks.
-2. Get Glide on the iPad from the [App Store](https://apps.apple.com/app/id6850888997). It’s the same app as on iPhone.
-3. Open it, allow Local Network access, tap your Mac and type the code from Glide’s menu.
+Three-finger swipes are easier and long drags need fewer strokes.
 
-## What’s different from the iPhone
+:::fingers
+tap | Tap | Click
+two-slide | Slide two fingers | Scroll
+three-side | Swipe sideways with three | Switch Spaces
+:::
 
-The gestures are the same: tap to click, two fingers to scroll, three to switch Spaces. You just get more room, so three-finger swipes are easier and long drags need fewer strokes.
-
-If you have a keyboard attached to the iPad, open Glide’s keyboard and what you type goes to the Mac, including the arrow keys, Esc and Tab.
+If you have a keyboard attached to the iPad, open Glide’s keyboard. What you type goes to the Mac, including the arrow keys, <kbd>Esc</kbd> and <kbd>Tab</kbd>.
 
 ## When an iPad makes sense
 
-- **Your Mac’s trackpad is broken** and you’re waiting for a repair.
-- **Your Mac mini or Mac Studio has only a mouse**, and you miss the gestures.
-- **The Mac is across the room**, connected to a TV or a projector.
+:::points
+- | Your Mac’s trackpad is broken | And you’re waiting for a repair.
+- | Your desktop Mac has only a mouse | And you miss the gestures on your Mac mini or Mac Studio.
+- | The Mac is across the room | Connected to a TV or a projector.
+:::
 
 If you sit at a desk all day, buy a trackpad. It clicks under your finger, and glass that you can’t feel for hours at a time isn’t the same.
 

@@ -8,8 +8,12 @@ Derive a 256-bit key from the code, give it to both devices as a TLS pre-shared 
 
 [Glide](/) pairs an iPhone with a Mac this way, for both its TCP and its UDP channel.
 
+:::handshake
+:::
+
 ## The code
 
+:::code
 ```swift
 import CryptoKit
 import Foundation
@@ -36,6 +40,7 @@ func tlsOptions(code: String) -> NWProtocolTLS.Options {
 
 let parameters = NWParameters(tls: tlsOptions(code: "407193"), tcp: NWProtocolTCP.Options())
 ```
+:::
 
 Use the same parameters for the `NWListener` on the Mac and the `NWConnection` on the iPhone. For UDP, use `NWParameters(dtls:udp:)` and set the minimum version to `.DTLSv12`.
 
@@ -44,6 +49,9 @@ Use the same parameters for the `NWListener` on the Mac and the `NWConnection` o
 Many examples use a plain PSK suite. With those, anyone who records the traffic and later learns the code can decrypt all of it. A six-digit code is easy to try in full, so that’s a real risk.
 
 `ECDHE_PSK` adds a fresh key exchange to every connection. A recording can’t be opened later, even with the code.
+
+:::attacks
+:::
 
 ## What a short code can’t do
 

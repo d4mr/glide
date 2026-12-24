@@ -4,15 +4,21 @@ description: Pointer movement goes over UDP because a late move is useless. Clic
 updated: 2026-12-25
 order: 3
 
-Send movement over UDP and everything else over TCP. If a movement packet is lost, the next one makes up for it, and waiting for a resend would only add lag. A lost click or key press is a bug, so those need a channel that always delivers, in order.
+Send movement over UDP and everything else over TCP. If a movement packet is lost, the next one is already on its way, and waiting for a resend would only add lag. A lost click or key press is a bug, so those need a channel that always delivers, in order.
 
 That’s how [Glide](/) carries an iPhone’s touches to a Mac. Both channels are encrypted.
 
+:::channels
+:::
+
 ## What goes wrong with TCP alone
 
-TCP delivers bytes in order. When one packet is lost, everything behind it waits until the missing one is sent again. For a pointer that means it freezes, then jumps. On Wi-Fi, lost packets are ordinary.
+TCP delivers bytes in order. When one packet is lost, everything behind it waits until the missing one is sent again. On Wi-Fi, lost packets are ordinary.
 
-With UDP, the packets behind the lost one are used as soon as they arrive. You lose one frame of movement, which you won’t notice.
+:::lost
+:::
+
+With UDP you lose one frame of movement, which you won’t notice.
 
 ## What goes wrong with UDP alone
 
@@ -20,22 +26,19 @@ Clicks, text and shortcuts can’t go missing, and they have to stay in order. Y
 
 ## The awkward case: dragging
 
-A drag starts with a button press, followed at once by movement. If the press goes over TCP and the movement over UDP, they can arrive in the wrong order, and the first part of the drag becomes plain pointer movement.
+A drag starts with a button press, followed at once by movement. Send the press over TCP and the movement over UDP, and they can arrive in the wrong order.
 
-Glide sends button down and button up on both channels. The Mac applies whichever comes first and ignores the copy. So the press stays in step with the motion, and it still arrives if the UDP packet is lost.
+:::drag
+:::
+
+So Glide sends button down and button up on both channels. The Mac applies whichever comes first and ignores the copy. The press stays in step with the motion, and it still arrives if the UDP packet is lost.
 
 ## Keep the packet small
 
-A move is seven bytes:
+:::packet
+:::
 
-| Bytes | Field | Format |
-| --- | --- | --- |
-| 1 | Type | `01` for a move |
-| 2 | Distance across | Signed 16-bit, in 1/16 point |
-| 2 | Distance down | Signed 16-bit, in 1/16 point |
-| 2 | Time the finger was sampled | 16-bit clock, in 1/4 ms |
-
-A click is one byte. There’s no length field for these, because the type alone tells the Mac how many bytes to read. Types from `80` up carry a length, so an older app can skip a message it doesn’t know.
+There’s no length field on a move or a click, because the type alone tells the Mac how many bytes to read. Types from `80` up carry a length, so an older app can skip a message it doesn’t know.
 
 Three details turned out to matter:
 

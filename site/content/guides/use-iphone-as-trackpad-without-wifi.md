@@ -10,17 +10,21 @@ You don’t need a Wi-Fi network. With [Glide](/) you can join your iPhone’s h
 
 This is the smoother one.
 
-1. On the iPhone, open Settings, then Personal Hotspot, and turn on Allow Others to Join.
-2. On the Mac, join the iPhone from the Wi-Fi menu.
-3. Open Glide on the phone and tap your Mac.
+:::steps
+hotspot | Turn on the hotspot | On the iPhone, open Settings, then Personal Hotspot, and turn on Allow Others to Join.
+joinwifi | Join it from the Mac | Pick your iPhone in the Mac’s Wi-Fi menu.
+pick | Tap your Mac | Open Glide on the phone. Your Mac is in the list.
+:::
 
 The pointer’s movements stay between the two devices and use none of your data. But the Mac is now online through your phone, and other apps on it may use a lot. Low Data Mode helps, in the Mac’s Wi-Fi settings for that network.
 
 ## Option 2: directly, with no network at all
 
-1. Leave Wi-Fi **switched on** for both devices. They don’t have to be connected to anything.
-2. Click Glide in the Mac’s menu bar. That lets phones nearby find it for the next minute.
-3. Open Glide on the iPhone. Your Mac appears within a few seconds.
+:::steps
+wifion | Leave Wi-Fi switched on | On both devices. They don’t have to be connected to anything.
+clickglider | Click Glide in the menu bar | Phones nearby can find your Mac for the next minute.
+pick | Tap your Mac | Open Glide on the iPhone. Your Mac appears within a few seconds.
+:::
 
 This uses Apple’s peer-to-peer Wi-Fi, the same kind of link that AirDrop uses. The pointer can feel less smooth than on a shared network, because the radio has to share its time. We [measured why](/engineering/awdl-wifi-latency).
 

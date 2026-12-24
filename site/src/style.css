@@ -120,8 +120,8 @@ h1 { font-size: clamp(48px, 6.1vw, 88px); line-height: .96; letter-spacing: -.03
 .remote { top: calc(190 * var(--p)); display: grid; gap: calc(22 * var(--p)) }
 .remote button { display: grid; place-items: center; padding: 0; border: 0; color: #fff; background: #29292b; box-shadow: inset 0 0 0 max(.5px, calc(1 * var(--p))) rgb(255 255 255 / .1); transition: transform .15s; touch-action: manipulation }
 .remote button:hover { background: #343438 } .remote button:active { transform: scale(.94) }
-.art { height: calc(230 * var(--p)); display: grid; place-content: center; justify-items: center; border-radius: calc(28 * var(--p)); background: linear-gradient(145deg, #1b1b1b, #0e0e0e); box-shadow: inset 0 0 0 max(.5px, calc(1 * var(--p))) rgb(255 255 255 / .15) }
-.art b { margin-top: calc(10 * var(--p)); font-size: calc(20 * var(--p)); font-weight: 700 } .art span { font-size: calc(12 * var(--p)); font-weight: 400; opacity: .68 }
+.remote .art { aspect-ratio: auto; height: calc(230 * var(--p)); display: grid; place-content: center; justify-items: center; border-radius: calc(28 * var(--p)); background: linear-gradient(145deg, #1b1b1b, #0e0e0e); box-shadow: inset 0 0 0 max(.5px, calc(1 * var(--p))) rgb(255 255 255 / .15) }
+.remote .art b { margin-top: calc(10 * var(--p)); font-size: calc(20 * var(--p)); font-weight: 700 } .remote .art span { font-size: calc(12 * var(--p)); font-weight: 400; opacity: .68 }
 .eq { height: calc(76 * var(--p)); display: flex; align-items: center; gap: calc(5 * var(--p)) }
 .eq i { --t: calc((14 + 52 * var(--h)) * var(--p)); width: calc(6 * var(--p)); height: var(--t); border-radius: 9px; background: #fff; transition: height .3s }
 .playing .eq i { height: calc((18 + 56 * var(--h)) * var(--p)); animation: eq calc(.4s + var(--i) * .04s) ease-in-out infinite alternate }
@@ -216,16 +216,66 @@ h3 { font-size: 28px } .two p { max-width: 32em }
 .table { overflow-x: auto; border-radius: 18px; background: var(--panel) } .table table { border-collapse: collapse; width: 100%; font-size: 16px; line-height: 1.4 }
 .table th, .table td { text-align: left; vertical-align: top; padding: 12px 16px; border-bottom: 1px solid var(--line); min-width: 8em } .table tr:last-child > * { border-bottom: 0 } .table tbody tr:last-child > * { border-bottom: 0 }
 .table th { color: #fff; font-weight: 600 } .table td { color: #c9cbd8; font-variant-numeric: tabular-nums }
-.grab { margin-top: 40px; display: flex; justify-content: space-between; align-items: center; gap: 28px; padding: 30px; border-radius: 28px; background: linear-gradient(150deg, var(--sky), #0503a0) }
-.prose .grab h2 { margin: 0 0 10px } .prose .grab p { color: #fff } .grab .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 20px } .prose .grab .button { color: #0606b8 } .prose .grab .button.ghost { color: #fff }
-.qr { display: grid; justify-items: center; gap: 8px; font-size: 14px; text-decoration: none; flex: none } .qr img { border-radius: 14px; background: #fff }
-.cards { list-style: none; padding: 0 !important; margin-top: 14px } .cards a { display: grid; gap: 6px; padding: 20px 22px; border-radius: 20px; background: var(--panel); text-decoration: none } .cards a:hover { background: #22222a } .cards b { font: 600 21px/1.2 var(--display) } .cards span { color: var(--soft); font-size: 16px }
-.reads { padding-bottom: var(--gap) } .reads h2 { font-size: clamp(32px, 4vw, 48px); margin-bottom: 26px } .reads .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 0 }
-.faq { padding-bottom: var(--gap) } .faq h2 { font-size: clamp(32px, 4vw, 48px); margin-bottom: 26px } .faq dl { display: grid; grid-template-columns: 1fr 1fr; gap: 28px clamp(28px, 5vw, 80px) } .faq dt { font: 600 20px/1.25 var(--display); color: #fff } .faq dd { margin: 6px 0 0; color: #c9cbd8; font-size: 17px; line-height: 1.5; font-variant-numeric: normal }
+/* One left edge for everything: words stay a readable width, pictures and tables run wider to the right. */
+.article:not(.shelf) { max-width: calc(1176px + 2 * var(--gutter)); grid-template-columns: minmax(0, 1fr) }
+.article:not(.shelf) > :where(p, h1, h2, h3, ul, ol, blockquote, pre, .table, .listing) { max-width: 720px }
+.article:not(.shelf) > .banner { max-width: 960px }
+/* As wide as the header above. */
+.mast, .article .grab, .more { margin-inline: calc(50% - min(588px, 50vw - var(--gutter))) }
+/* The top of an article: the title beside its picture, or the title alone and larger. */
+.mast { display: grid; grid-template-columns: 1fr 1.06fr; gap: 32px clamp(28px, 3.6vw, 52px); align-items: center; margin-bottom: 18px } .mast .banner { order: 1; margin: 0; border-radius: 32px }
+.mast .say { display: grid; gap: 20px }
+.article .mast h1 { font-size: 52px; line-height: .98 } .article .mast h1.long { font-size: 43px; line-height: 1.02 }
+.mast.type { grid-template-columns: 1fr; padding: 26px 0 30px; border-bottom: 1px solid var(--line); margin-bottom: 18px } .mast.type .say { gap: 24px } .article .mast.type h1 { font-size: clamp(38px, 6.2vw, 78px); line-height: .96; letter-spacing: -.04em; max-width: 14.5em } .article .mast.type h1.long { font-size: clamp(36px, 5.2vw, 64px) }
+.grab { position: relative; margin-top: 48px; display: flex; align-items: center; gap: 28px; padding: clamp(26px, 3.4vw, 44px); border-radius: 36px; background: linear-gradient(150deg, var(--sky), #0503a0); overflow: hidden }
+.grab > div { position: relative; flex: 1; max-width: 29em } .rise { position: absolute; right: 250px; top: 36px; width: 236px; height: auto; border-radius: 12% / 5.6%; box-shadow: 0 0 0 2px #05050a, 0 0 0 5px #5b5f8c }
+.prose .grab h2 { margin: 0 0 12px; font-size: clamp(30px, 3.6vw, 44px); line-height: 1 } .prose .grab p { color: #d5dbff; max-width: 25em } .grab .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px } .prose .grab .button { color: #0606b8 } .prose .grab .button.ghost { color: #fff }
+.qr { position: relative; display: grid; justify-items: center; gap: 8px; margin-left: auto; font-size: 14px; text-decoration: none; flex: none } .qr img { border-radius: 14px; background: #fff }
+img.art { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover }
+.banner { border-radius: 26px; overflow: hidden; margin: 8px 0 4px }
+.finger { width: 52px; height: 39px; vertical-align: middle; margin-right: 12px }
+
+/* A few links get a large picture; the rest are a list. */
+.feature { display: block; text-decoration: none } .feature .art { border-radius: 32px; transition: filter .3s } .feature:hover .art { filter: brightness(1.09) }
+.feature span { display: block; padding: 20px 0 0; color: var(--soft); font-size: 18px; line-height: 1.4 } .feature b { display: block; margin-bottom: 6px; font: 600 clamp(25px, 2.5vw, 34px)/1.06 var(--display); letter-spacing: -.028em; color: #fff; text-wrap: balance }
+.list, .prose .list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 } .list li { margin: 0; max-width: none; border-top: 1px solid var(--line) } .list li:last-child { border-bottom: 1px solid var(--line) }
+.list a { display: grid; grid-template-columns: 1.25fr 1fr; gap: 4px 32px; align-items: baseline; padding: 21px 0; text-decoration: none } .list b { font: 600 25px/1.14 var(--display); letter-spacing: -.024em; color: #fff; text-wrap: balance } .list span { color: var(--soft); font-size: 17px; line-height: 1.4; text-wrap: pretty }
+.list a:hover b, .feature:hover b { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .16em }
+.reads { padding-bottom: var(--gap) } .reads h2, .faq h2 { margin-bottom: 34px } .features { display: grid; grid-template-columns: 1fr 1fr; gap: 44px 20px; margin-bottom: 40px } .features .wide { grid-column: 1 / -1 } .features .wide .art { aspect-ratio: 16 / 9 } .features .wide b { font-size: clamp(28px, 3.6vw, 48px) }
+
+/* Section pages */
+.shelf { max-width: 1320px } .shelf h1 { font-size: clamp(48px, 8vw, 104px); letter-spacing: -.045em } .shelf .big { max-width: 31em } .group { display: grid; gap: 22px clamp(28px, 4vw, 56px); margin-top: 44px } .prose .group h2 { margin: 0; font-size: 34px }
+.group > h2 { grid-column: 1 / -1 }
+.show-1 { grid-template-columns: 1.3fr 1fr; align-items: start } .show-1 .list a { grid-template-columns: 1fr; padding: 17px 0 } .show-1 .list b { font-size: 22px } .show-1 .list span { font-size: 16px } .show-1 .list li:first-child { border-top: 0 } .show-1 .list li:first-child a { padding-top: 0 }
+.show-2 { grid-template-columns: 1fr 1fr; column-gap: 20px } .show-2 .list { grid-column: 1 / -1; margin-top: 10px }
+.show-4 { grid-template-columns: 1fr 1fr; gap: 40px 20px }
+.show-6 { grid-template-columns: repeat(4, 1fr); gap: 40px 20px } .show-6 .feature:nth-of-type(-n+2) { grid-column: span 2 } .show-6 .feature:nth-of-type(n+3) .art { border-radius: 24px } .show-6 .feature:nth-of-type(n+3) span { padding-top: 16px; font-size: 16px } .show-6 .feature:nth-of-type(n+3) b { font-size: 21px }
+.show-2 + .show-1 { grid-template-columns: 1fr 1.3fr } .show-2 + .show-1 .feature { order: 1 }
+.prose .more h2 { margin: 30px 0 18px; font-size: 34px }
+
+/* Questions on the home page: a large answer over each, then the words. */
+.faq { padding-bottom: var(--gap) } .faq dl { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px } .faq .tile { justify-content: flex-end; gap: 0; min-height: 420px } :is(.q-what, .q-mac) { grid-column: span 2 }
+.faq dt { position: relative; font: 600 24px/1.12 var(--display); letter-spacing: -.025em; color: #fff; text-wrap: balance } .faq dd { position: relative; margin: 8px 0 0; color: var(--soft); font-size: 17px; line-height: 1.45; font-variant-numeric: normal; text-wrap: pretty; max-width: 27em }
+.faq .tile::before { position: absolute; left: 22px; top: 26px; font: 600 150px/.86 var(--display); letter-spacing: -.07em; color: #fff }
+.q-what { background: linear-gradient(160deg, var(--sky), #0503a0) } .q-what dd { color: #d5dbff !important } .faq .q-what dt { font-size: clamp(28px, 2.9vw, 40px) }
+.faq .q-what::before { content: ''; inset: 0; background: url(/img/spaces.webp) 50% 78% / 100% auto; -webkit-mask: linear-gradient(#000 48%, transparent 74%); mask: linear-gradient(#000 48%, transparent 74%) } .q-what::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 40%, #0503a0 78%) }
+.q-what :is(dt, dd) { z-index: 1 }
+.faq .q-cost::before { content: '$0' / ''; color: var(--amber); left: 18px }
+.faq .q-apple::before { content: 'No' / ''; left: 20px }
+.faq .q-wifi::before { content: ''; inset: 0 0 auto; height: 200px; background: var(--panel) url(/img/find.webp) 50% -227px / 270px auto no-repeat; background-blend-mode: lighten; -webkit-mask: linear-gradient(#000 72%, transparent); mask: linear-gradient(#000 72%, transparent) }
+.faq .q-safe { background: #e9ecff } .q-safe dt { color: #06055c !important } .q-safe dd { color: #34356f !important } .faq .q-safe::before { content: '407\A 193' / ''; white-space: pre; color: #0909fc; font-size: 124px; font-variant-numeric: tabular-nums; letter-spacing: -.055em }
+.faq .q-mac::before { content: 'Mac' / ''; font-size: 168px; left: 20px } .faq .q-mac::after { content: 'Windows\A Android' / ''; white-space: pre; position: absolute; right: 30px; top: 32px; font: 600 38px/1.16 var(--display); letter-spacing: -.035em; text-align: right; color: #50515f }
+
+/* Help */
+.help { max-width: 1320px; gap: 20px } .help h1 { font-size: clamp(48px, 8vw, 104px); letter-spacing: -.045em } .help h2 { margin-top: 30px; font-size: 34px } .help h3 { font-size: 24px; line-height: 1.12 }
+.icon { width: 32px; height: 32px; display: block; color: #fff }
+.prose .steps { list-style: none; padding: 0; grid-template-columns: repeat(4, 1fr); gap: 0; counter-reset: step; border-radius: 36px; overflow: hidden; background: linear-gradient(150deg, var(--sky), #0503a0) } .steps li { counter-increment: step; margin: 0; padding: 30px 28px 34px } .steps li + li { box-shadow: -1px 0 rgb(255 255 255 / .16) } .steps h3 { color: #fff } .prose .steps p { margin-top: 10px; color: #d5dbff; font-size: 17px; line-height: 1.42 } .steps li::before { content: counter(step); display: block; margin-bottom: 34px; font: 600 88px/.8 var(--display); letter-spacing: -.05em; color: #fff }
+.topics { display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px } .topics > * { grid-column: span 2 } .topics .half { grid-column: span 3 } .topics .tile { min-height: 0; justify-content: flex-start; gap: 18px; padding: 28px } .topics header { display: grid; gap: 16px } .topics .tile p, .topics .tile li { margin: 0; color: var(--soft); font-size: 17px; line-height: 1.45 }
+.prose .checks { list-style: none; padding: 0; gap: 0 } .checks li { padding: 13px 0; border-top: 1px solid var(--line) } .checks b { display: block; font-weight: 600 } .help .else { margin-top: 14px }
 .phone-get { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 20px; width: 100% }
 /* On a phone the App Store is the useful button, so it comes first and gets the solid style. */
 /* Tables with many columns may run wider than the text around them. */
-@media (min-width: 1100px) { .article .table:has(th:nth-child(5)) { width: 960px; margin-inline: calc(50% - 480px) } }
+@media (min-width: 1100px) { .article:not(.shelf) > .table:has(th:nth-child(5)) { max-width: 960px } }
 @media (hover: none) and (pointer: coarse) {
   .qr { display: none }
   .actions .ghost { order: -1; background: #fff; color: #0606b8; box-shadow: none }
@@ -233,8 +283,21 @@ h3 { font-size: 28px } .two p { max-width: 32em }
   .actions .button:not(.ghost) { background: none; color: #fff; box-shadow: inset 0 0 0 1.5px rgb(255 255 255 / .6) }
   .prose .grab .button:not(.ghost) { color: #fff }
 }
-@media (max-width: 900px) { .reads .cards, .faq dl { grid-template-columns: 1fr } .nav nav { gap: 18px; font-size: 16px } }
-@media (max-width: 560px) { .grab { padding: 24px } .qr { display: none } }
+@media (max-width: 1140px) { .faq dl { grid-template-columns: 1fr 1fr } .rise { display: none } .prose .steps { grid-template-columns: 1fr 1fr } .steps li:nth-child(n + 3) { border-top: 1px solid rgb(255 255 255 / .16) } .steps li:nth-child(3) { box-shadow: none } }
+@media (max-width: 900px) {
+  .nav nav { gap: 18px; font-size: 16px }
+  .features, .group.group { grid-template-columns: minmax(0, 1fr) } .group .feature.feature { order: 0 } .group.show-6 { grid-template-columns: 1fr 1fr; gap: 32px 16px } .group.show-6 .feature:nth-of-type(n+3) .art { border-radius: 18px } .show-1 .list li:first-child { border-top: 1px solid var(--line) } .show-1 .list li:first-child a { padding-top: 17px }
+  .mast { grid-template-columns: minmax(0, 1fr); gap: 22px } .mast .banner { order: 0; border-radius: 26px } .mast .say { gap: 14px }
+  .topics > *, .topics .half { grid-column: 1 / -1 }
+}
+@media (max-width: 640px) {
+  .nav nav { gap: 14px; font-size: 15px } .brand { font-size: 21px }
+  .faq .q-wifi::before { background-size: 330px auto; background-position: 50% -276px }
+  .faq dl { gap: 12px } .faq .tile { grid-column: 1 / -1; min-height: 340px } .faq .q-what { min-height: 400px } .faq .q-mac::before { font-size: 132px } .faq .q-mac::after { font-size: 25px; right: 24px }
+  .article .mast:not(.type) :is(h1, h1.long) { font-size: 36px; line-height: 1.02 } .grab { border-radius: 28px } .feature .art { border-radius: 24px }
+  .list a, .show-1 .list a { grid-template-columns: 1fr; padding: 16px 0 } .list b, .show-1 .list b { font-size: 21px } .list span { font-size: 16px } .qr { display: none } .finger { display: block; margin-bottom: 6px }
+  .prose .steps { grid-template-columns: 1fr } .steps li { display: grid; grid-template-columns: 58px 1fr; column-gap: 8px; padding: 22px } .steps li::before { grid-row: span 2; font-size: 58px; margin: 4px 0 0 } .steps li + li { box-shadow: none; border-top: 1px solid rgb(255 255 255 / .16) }
+}
 
 @media (max-width: 900px) {
   body { font-size: 17px }
@@ -255,7 +318,7 @@ h3 { font-size: 28px } .two p { max-width: 32em }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }
-  .spaces, .space, .button { transition: none }
+  .spaces, .space, .button, .feature .art { transition: none }
   .cursor.press path, .stage .eq i, .bento .eq i { animation: none }
   .player, .seg::before { transition: none }
 }

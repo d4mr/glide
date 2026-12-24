@@ -10,28 +10,32 @@ These steps are for [Glide](/), but most of them apply to any app that looks for
 
 ## Check these in order
 
-1. **Is Glide open on the Mac?** Look for the paper glider in the menu bar. It has no Dock icon. On a Mac with a notch and a crowded menu bar, the icon can be hidden, so quit a few other menu-bar apps.
-2. **Is Local Network allowed on the iPhone?** Open Settings, then Privacy & Security, then Local Network, and turn on Glide. If you tapped Don’t Allow the first time, iOS won’t ask again.
-3. **Are both on the same network?** Many homes have two names for one router, and some have a separate guest network. A Mac on a cable is fine if it’s plugged into the same router.
-4. **Is a VPN running?** Some VPNs and work security tools block other devices on your network. Pause it on both devices and look again.
-5. **Is the Mac’s firewall blocking it?** In System Settings, open Network, then Firewall, then Options. Glide should be set to allow incoming connections, and Block all incoming connections should be off.
-6. **Is the Mac awake?** A sleeping Mac doesn’t answer.
+:::checks
+menubar | Is Glide open on the Mac? | Mac: look for the paper glider in the menu bar | It has no Dock icon. On a Mac with a notch and a crowded menu bar the icon can be hidden, so quit a few other menu-bar apps.
+phone | Is Local Network allowed? | iPhone: Settings › Privacy & Security › Local Network | Turn on Glide. If you tapped Don’t Allow the first time, iOS won’t ask again.
+wifi | Are both on the same network? | Both: compare the Wi-Fi names | Many homes have two names for one router, and some have a separate guest network. A Mac on a cable is fine if it’s plugged into the same router.
+shield | Is a VPN running? | Both: pause it and look again | Some VPNs and work security tools block other devices on your network.
+lock | Is the Mac’s firewall blocking it? | Mac: System Settings › Network › Firewall › Options | Glide should be set to allow incoming connections. Block all incoming connections should be off.
+moon | Is the Mac awake? | Mac: wake it up | A sleeping Mac doesn’t answer.
+:::
 
 ## If the network is the problem
 
-Hotel, office, school and guest networks often stop devices from seeing each other. This is called client isolation, and it’s set on the router. No app setting changes it.
+Hotel, office, school and guest networks often stop devices from seeing each other. This is called client isolation. It’s set on the router, and no app setting changes it. You have two ways around it:
 
-You have two ways around it:
-
-- **Join your iPhone’s hotspot from the Mac.** This is the more reliable one.
-- **Connect directly.** Leave Wi-Fi on for both, click Glide in the Mac’s menu bar, and your Mac appears on the phone within a few seconds. You need version 1.4 or later of both apps.
+:::steps
+joinwifi | Join your iPhone’s hotspot from the Mac | This is the more reliable one.
+clickglider | Or connect directly | Leave Wi-Fi on for both and click Glide in the Mac’s menu bar. Your Mac appears on the phone within a few seconds. You need version 1.4 or later of both apps.
+:::
 
 There’s a full walkthrough in [using Glide without Wi-Fi](/guides/use-iphone-as-trackpad-without-wifi).
 
 ## If it finds the Mac but won’t connect
 
-- **The code is wrong or old.** Look at the code in Glide’s menu on the Mac and type it again. If someone made a new code, every phone needs the new one.
-- **It connects but the pointer doesn’t move.** The Mac hasn’t given Glide permission. Open Glide’s menu and follow the button to System Settings.
+:::points
+- | The code is wrong or old | Look at the code in Glide’s menu on the Mac and type it again. If someone made a new code, every phone needs the new one.
+- | It connects but the pointer doesn’t move | The Mac hasn’t given Glide permission. Open Glide’s menu and follow the button to System Settings.
+:::
 
 ## Questions
 
